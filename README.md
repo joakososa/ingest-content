@@ -27,8 +27,7 @@ browser / Android PWA ──▶ Cloudflare Access (only Joaquin) ──▶ Worke
 | `test/` | Vitest tests that run inside the Workers runtime with a real local D1 |
 
 ## Docs
-Working rules: [AGENTS.md](AGENTS.md). Plan: [docs/PLAN.md](docs/PLAN.md). Architecture:
-[docs/architecture.md](docs/architecture.md). ADRs: [docs/decisions/](docs/decisions/README.md). Specs:
+Working rules: [AGENTS.md](AGENTS.md). Plan: [docs/PLAN.md](docs/PLAN.md). ADRs: [docs/decisions/](docs/decisions/README.md). Specs:
 [docs/specs/](docs/specs/). API contract: [docs/api.md](docs/api.md). Schema: [docs/db-schema.md](docs/db-schema.md).
 
 ## Development
