@@ -1,0 +1,22 @@
+# Decisions (ADRs)
+
+One file per decision: `ADR-NNNN-<title>.md`. Status starts as **Proposed**; Joaquin approves it → **Accepted
+(date)**. An accepted ADR is never deleted or edited; only a line under its status is added (`Superseded by …` or
+`Amended by …`). Rules: ADR-0001, as amended by ADR-0014.
+
+| ADR | Status | Decides |
+| --- | --- | --- |
+| [0001](ADR-0001-record-decisions-as-adrs.md) | Accepted (2026-11-26); amended by 0014 | Decisions are recorded as ADRs; accepted ADRs are immutable except for supersede notes |
+| [0002](ADR-0002-one-repo-per-system-ping-as-template.md) | Accepted (2026-11-26) | One repo per system; `ping` is the template; `src/core/` is copied, not shared as a package |
+| [0003](ADR-0003-stack.md) | Accepted (2026-11-26) | Cloudflare Workers + D1, TypeScript, Hono, Vitest in the Workers runtime; plain HTML/JS PWA |
+| [0004](ADR-0004-access-gate-and-jwt-recheck.md) | Accepted (2026-11-26) | Cloudflare Access gates every system; the Worker re-verifies the JWT, checks one allowed email and fails closed |
+| [0005](ADR-0005-optimistic-concurrency-with-version.md) | Accepted (2026-11-26) | Writes carry the integer `version` they read; stale writes get 409, never overwrite |
+| [0006](ADR-0006-soft-delete-and-audit-log.md) | Accepted (2026-11-26) | No hard deletes; every write is audited in `audit_log` in the same transaction |
+| [0007](ADR-0007-idempotent-create-with-client-ids.md) | Accepted (2026-11-26) | Clients generate UUIDs, so offline retries never duplicate |
+| [0008](ADR-0008-deploy-with-workers-builds.md) | Accepted (2026-11-26) | Deploy on merge with Workers Builds; no Cloudflare token in GitHub; workers.dev and previews off |
+| [0009](ADR-0009-pwa-refresh-on-focus.md) | Accepted (2026-11-26) | PWA refreshes on open/focus (not live); cached shell; offline queue for creations |
+| [0010](ADR-0010-english-names.md) | Accepted (2026-11-26) | Code, API, database and docs in English; only the UI text is in Spanish |
+| [0011](ADR-0011-browser-tests-with-playwright.md) | Accepted (2026-11-29) | PWA requirements tested with Playwright in CI against a test-only Worker that plays Access |
+| [0012](ADR-0012-secret-scan-with-gitleaks.md) | Accepted (2026-11-29) | Every repo from the template scans its whole git history with a pinned gitleaks on every push |
+| [0013](ADR-0013-mcp-connector-with-access-managed-oauth.md) | Accepted (2026-11-29) | MCP connector at stateless `POST /mcp`, authenticated by Access Managed OAuth on the same Access app; the Worker re-checks the same JWT |
+| [0014](ADR-0014-sdd-working-template.md) | Proposed | `AGENTS.md` from Joaquin's SDD template; specs are functional only, implementation goes in ADRs; OpenAPI and ODCS contracts with contract tests; plan and architecture in their own files |
