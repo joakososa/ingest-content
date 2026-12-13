@@ -1,6 +1,7 @@
 # ADR-0001: Record decisions as ADRs
 
 - Status: Accepted (2026-11-26)
+- Amended by ADR-0014 (Working method from the SDD template: `AGENTS.md`, functional specs, contracts)
 - Date: 2026-11-24
 
 ## Context
