@@ -23,3 +23,4 @@ One file per decision: `ADR-NNNN-<title>.md`. Status starts as **Proposed**; Joa
 | [0015](ADR-0015-local-mvp-before-the-cloud-app.md) | Accepted (2026-12-13) | Local MVP (engine + viewer on Joaquin's PC, one YouTube playlist) before the cloud app; no automatic expiry |
 | [0016](ADR-0016-engine-claude-code-and-python.md) | Accepted (2026-12-13) | Engine: Claude Code with Joaquin's subscription, a Sonnet subagent per item; deterministic steps in Python scripts (`uv`, `yt-dlp`); JSON results validated by schema; data in ignored `data/` |
 | [0017](ADR-0017-local-viewer-server.md) | Accepted (2026-12-13) | Local viewer: Python standard-library server on `127.0.0.1`, plain HTML/JS page, seen state in a file in `data/` |
+| [0018](ADR-0018-import-prototype-transcripts.md) | Accepted (2026-12-14) | Import the prototype's transcripts and metadata (one script, path as argument) as pending items, so the first run asks YouTube nothing; its results are not imported |

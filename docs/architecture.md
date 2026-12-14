@@ -21,6 +21,7 @@ browser ──▶ viewer/serve.py (127.0.0.1) ──reads──▶ data/items/�
 | --- | --- | --- | --- | --- |
 | Load a playlist, keep its progress | PC, Python | Yes | `engine/` | ADR-0016 |
 | Download transcript and metadata | PC, Python + yt-dlp (YouTube blocks cloud IPs) | Yes | `engine/` | ADR-0016 |
+| Import transcripts already downloaded by the prototype | PC, Python | Yes | `engine/import_prototype.py` | ADR-0018 |
 | Decide news or talk, and the talk type | PC, Claude Code main agent | No | `.claude/commands/procesar.md` | ADR-0016 |
 | Write the news card or talk sheet | PC, one Sonnet subagent per item | No | `engine/prompts/` | ADR-0016 |
 | Validate shape and timestamps, record status and failures | PC, Python | Yes | `engine/`, `engine/schemas/` | ADR-0016 |
