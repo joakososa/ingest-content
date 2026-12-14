@@ -1,0 +1,18 @@
+# Local engine and viewer of the MVP (ADR-0015, ADR-0016, ADR-0017). Run with uv: `uv run pytest`.
+# The Worker and PWA are TypeScript (package.json); this file covers only the Python side.
+[project]
+name = "ingest-content-local"
+version = "0.1.0"
+description = "Local engine and viewer of ingest-content (runs on Joaquin's PC)"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["engine/tests"]
+addopts = "-q"
