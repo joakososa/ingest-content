@@ -1,6 +1,6 @@
 # ADR-0014: Working method from the SDD template: `AGENTS.md`, functional specs, contracts
 
-- Status: Proposed
+- Status: Accepted (2026-12-13)
 - Date: 2026-12-11
 - Amends: ADR-0001 (Record decisions as ADRs)
 

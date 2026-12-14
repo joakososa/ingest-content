@@ -7,3 +7,6 @@ node_modules/
 .DS_Store
 playwright-report/
 test-results/
+
+# Captured content of the local engine and viewer: never committed (ENG-08)
+/data/
