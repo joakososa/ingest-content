@@ -1,0 +1,219 @@
+"""Contract test of the local item store against docs/contracts/local-store.odcs.yaml (ADR-0014): the file is valid
+ODCS, the engine writes items as the contract says, and it accepts exactly the metadata the contract allows.
+
+Tests are Given-When-Then. Fixtures are invented (conftest.py).
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from functools import cache
+from pathlib import Path
+
+import jsonschema
+import pytest
+import yaml
+
+from engine import store
+from engine.import_prototype import check_folder, import_prototype
+from engine.tests.conftest import invented_metadata
+
+REPO = Path(__file__).resolve().parents[2]
+CONTRACT_FILE = REPO / "docs" / "contracts" / "local-store.odcs.yaml"
+ODCS_SCHEMA_FILE = Path(__file__).resolve().parent / "schemas" / "odcs-json-schema-v3.2.0.json"
+
+VIDEO = "abcDEF12345"
+
+_JSON_TYPES = {"string": "string", "integer": "integer", "number": "number", "boolean": "boolean",
+               "array": "array", "object": "object"}
+_FORMATS = jsonschema.FormatChecker(formats=())
+
+
+@_FORMATS.checks("date-time", raises=ValueError)
+def _is_date_time_with_offset(value: object) -> bool:
+    if not isinstance(value, str):
+        return True
+    return datetime.fromisoformat(value).tzinfo is not None
+
+
+@cache
+def contract() -> dict:
+    return yaml.safe_load(CONTRACT_FILE.read_text(encoding="utf-8"))
+
+
+def schema_object(name: str) -> dict:
+    return next(o for o in contract()["schema"] if o["name"] == name)
+
+
+def as_json_schema(name: str, *, exact: bool) -> dict:
+    """The contract's object as a JSON Schema: types, required (non-null), enums and logicalTypeOptions."""
+    properties, required = {}, []
+    for prop in schema_object(name).get("properties", []):
+        json_type = _JSON_TYPES[prop["logicalType"]]
+        rule: dict = {"type": json_type if prop.get("required") else [json_type, "null"]}
+        if "enum" in prop:
+            rule["enum"] = [e["value"] for e in prop["enum"]]
+        rule.update(prop.get("logicalTypeOptions", {}))
+        properties[prop["name"]] = rule
+        if prop.get("required"):
+            required.append(prop["name"])
+    return {"type": "object", "properties": properties, "required": required, "additionalProperties": not exact}
+
+
+def contract_errors(name: str, value: object, *, exact: bool) -> list[str]:
+    validator = jsonschema.Draft202012Validator(as_json_schema(name, exact=exact), format_checker=_FORMATS)
+    return [f"{list(e.absolute_path)}: {e.message}" for e in validator.iter_errors(value)]
+
+
+def metadata_properties(required: bool) -> list[dict]:
+    return [p for p in schema_object("metadata")["properties"] if bool(p.get("required")) == required]
+
+
+def _breaking_value(prop: dict):
+    """A value of the right type that breaks the property's options (blank text, zero seconds)."""
+    return 0 if prop["logicalType"] == "integer" else ""
+
+
+def _wrong_type_value(prop: dict):
+    return "90" if prop["logicalType"] == "integer" else 90
+
+
+# --- The contract itself --------------------------------------------------------------------------------------------
+
+
+def test_the_contract_is_valid_odcs_v3_2_0():
+    # Given the contract file and the official ODCS JSON Schema
+    odcs = json.loads(ODCS_SCHEMA_FILE.read_text(encoding="utf-8"))
+
+    # When the file is validated
+    errors = [e.message for e in jsonschema.Draft201909Validator(odcs).iter_errors(contract())]
+
+    # Then it has no errors
+    assert errors == []
+
+
+# --- What the engine writes -----------------------------------------------------------------------------------------
+
+
+def test_an_item_folder_holds_exactly_the_files_of_the_contract(prototype, data_dir):
+    # Given a video imported from the prototype
+    prototype.add_video(VIDEO)
+    import_prototype(prototype.root, data_dir)
+
+    # When its folder is listed
+    files = sorted(p.name for p in store.item_dir(data_dir, VIDEO).iterdir())
+
+    # Then it has the contract's files, named as the contract says, and nothing else
+    assert files == sorted(o["physicalName"] for o in contract()["schema"])
+    assert (store.ITEM_FILE, store.METADATA_FILE, store.TRANSCRIPT_FILE) == tuple(
+        schema_object(n)["physicalName"] for n in ("item", "metadata", "transcript"))
+
+
+def test_item_json_written_by_the_engine_matches_the_contract(prototype, data_dir):
+    # Given a video imported from the prototype
+    prototype.add_video(VIDEO)
+    import_prototype(prototype.root, data_dir)
+
+    # When its item.json is read
+    item = store.read_item(data_dir, VIDEO)
+
+    # Then it has every field of the contract and no other, each with the contract's type, values and format
+    assert sorted(item) == sorted(p["name"] for p in schema_object("item")["properties"])
+    assert contract_errors("item", item, exact=True) == []
+    # and its key is the folder's name, and `reason` is null because it did not fail
+    assert item["video_id"] == store.item_dir(data_dir, VIDEO).name
+    assert (item["reason"] is None) == (item["status"] != "failed")
+
+
+@pytest.mark.parametrize("field,value", [
+    ("status", "listo"), ("origin", "otro"), ("video_id", "corto"), ("added_at", "ayer"),
+    ("added_at", "2026-12-01T14:31:56"), ("reason", 3), ("extra", "x"),
+])
+def test_the_item_contract_refuses_values_outside_it(field, value):
+    # Given a valid item record
+    item = {"video_id": VIDEO, "status": "pending", "added_at": "2026-12-01T14:31:56+00:00",
+            "origin": "prototype", "reason": None}
+    assert contract_errors("item", item, exact=True) == []
+
+    # When one field gets a value the contract does not allow
+    item[field] = value
+
+    # Then the contract check finds it (so the test above would catch an engine that wrote it)
+    assert contract_errors("item", item, exact=True) != []
+
+
+# --- What the engine accepts ----------------------------------------------------------------------------------------
+
+
+def test_the_invented_metadata_of_the_tests_matches_the_contract():
+    # Given the metadata the tests use as a valid video
+    # When it is checked against the contract
+    # Then it matches, so the other tests start from valid metadata
+    assert contract_errors("metadata", invented_metadata(VIDEO), exact=False) == []
+
+
+@pytest.mark.parametrize("prop", metadata_properties(required=True), ids=lambda p: p["name"])
+def test_the_engine_refuses_metadata_without_a_required_field_of_the_contract(prototype, prop):
+    # Given a prototype video whose metadata lacks one field the contract requires
+    meta = invented_metadata(VIDEO)
+    del meta[prop["name"]]
+    folder = prototype.add_video(VIDEO, metadata=meta)
+
+    # When the engine checks it
+    problem = check_folder(folder)
+
+    # Then it refuses it, as the contract does
+    assert problem
+    assert contract_errors("metadata", meta, exact=False) != []
+
+
+_BROKEN_REQUIRED = [(p, case, value) for p in metadata_properties(required=True)
+                    for case, value in (("blank or zero", _breaking_value(p)), ("wrong type", _wrong_type_value(p)))]
+
+
+@pytest.mark.parametrize("prop,case,value", _BROKEN_REQUIRED, ids=[f"{p['name']}: {c}" for p, c, _ in _BROKEN_REQUIRED])
+def test_the_engine_refuses_a_required_field_that_breaks_the_contract(prototype, prop, case, value):
+    # Given a prototype video whose metadata has one required field blank, zero or of the wrong type
+    meta = invented_metadata(VIDEO, **{prop["name"]: value})
+    folder = prototype.add_video(VIDEO, metadata=meta)
+
+    # When the engine checks it
+    problem = check_folder(folder)
+
+    # Then both the engine and the contract refuse it
+    assert problem
+    assert contract_errors("metadata", meta, exact=False) != []
+
+
+@pytest.mark.parametrize("prop", metadata_properties(required=False), ids=lambda p: p["name"])
+def test_the_engine_accepts_metadata_without_an_optional_field_of_the_contract(prototype, prop):
+    # Given a prototype video whose metadata lacks one field the contract makes optional
+    meta = invented_metadata(VIDEO)
+    del meta[prop["name"]]
+    folder = prototype.add_video(VIDEO, metadata=meta)
+
+    # When the engine checks it
+    problem = check_folder(folder)
+
+    # Then it accepts it, as the contract does
+    assert problem is None
+    assert contract_errors("metadata", meta, exact=False) == []
+
+
+def test_the_engine_accepts_metadata_with_fields_the_contract_does_not_list(prototype):
+    # Given a prototype video whose metadata has a field the contract does not list
+    folder = prototype.add_video(VIDEO, metadata=invented_metadata(VIDEO, view_count=12))
+
+    # When the engine checks it
+    # Then it accepts it ("other fields may appear and are ignored by readers")
+    assert check_folder(folder) is None
+
+
+def test_the_engine_refuses_a_transcript_without_timestamps_as_the_contract_says(prototype):
+    # Given a prototype video whose transcript has no `[mm:ss]` timestamp
+    folder = prototype.add_video(VIDEO, transcript="# Título\n\n---\n\nTexto sin marcas.\n")
+
+    # When the engine checks it
+    # Then it refuses it ("it has at least one timestamp")
+    assert check_folder(folder)

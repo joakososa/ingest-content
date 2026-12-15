@@ -1,5 +1,8 @@
 """The engine's local item store (ADR-0016): one folder per item under `data/items/<video_id>/`.
 
+Its contract is `docs/contracts/local-store.odcs.yaml` (fields, types and rules of each file); the contract test
+`engine/tests/test_contract_local_store.py` checks that the engine complies with it.
+
 `data/` is ignored by git, so captured content never enters this public repo (ENG-08).
 
 An item folder holds:

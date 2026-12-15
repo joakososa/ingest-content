@@ -33,4 +33,4 @@ File: `engine/tests/test_import_prototype.py`. Decisions: ADR-0018 (Import the p
 | ENG-08: captured content never goes into the repository | `test_ENG_08_the_engine_keeps_items_in_the_git_ignored_data_folder` | The engine's default data folder is the repo's `data/`, and git ignores every file of an item there |
 
 ## Not covered yet
-ENG-01 to ENG-07: plan rows 3b to 3d (`docs/PLAN.md`).
+ENG-01 to ENG-07: plan rows 3c to 3e (`docs/PLAN.md`).

@@ -1,0 +1,22 @@
+# Tests: contracts (`docs/contracts/`)
+
+Contract tests (ADR-0014): the code must comply with the contracts. They are not tied to spec requirements; the
+contract says what each file holds and the tests check that the engine writes and accepts exactly that.
+
+## Local item store (`local-store.odcs.yaml`)
+
+File: `engine/tests/test_contract_local_store.py`. The contract's objects are turned into JSON Schemas (type,
+required, allowed values, `logicalTypeOptions`), so a change to the contract changes what the tests check.
+
+| Contract | Test | What it proves |
+| --- | --- | --- |
+| `local-store.odcs.yaml` | `test_the_contract_is_valid_odcs_v3_2_0` | The file validates against the official ODCS JSON Schema (`engine/tests/schemas/`) |
+| `local-store.odcs.yaml` | `test_an_item_folder_holds_exactly_the_files_of_the_contract` | An item folder has `item.json`, `metadata.json` and `transcript.md`, the names the contract and the code use, and nothing else |
+| `local-store.odcs.yaml` | `test_item_json_written_by_the_engine_matches_the_contract` | The engine's `item.json` has every field of the contract and no other, with the contract's types, values and formats; `video_id` is the folder's name; `reason` is null unless failed |
+| `local-store.odcs.yaml` | `test_the_item_contract_refuses_values_outside_it[…]` (7 cases) | The check catches a status or origin outside the list, a bad video id, a date without offset or not a date, a non-text reason and an extra field |
+| `local-store.odcs.yaml` | `test_the_invented_metadata_of_the_tests_matches_the_contract` | The tests' valid metadata is valid for the contract |
+| `local-store.odcs.yaml` | `test_the_engine_refuses_metadata_without_a_required_field_of_the_contract[…]` (one per required field) | The engine refuses metadata without any field the contract requires |
+| `local-store.odcs.yaml` | `test_the_engine_refuses_a_required_field_that_breaks_the_contract[…]` (blank or zero, and wrong type, per required field) | The engine and the contract refuse the same broken values |
+| `local-store.odcs.yaml` | `test_the_engine_accepts_metadata_without_an_optional_field_of_the_contract[…]` (one per optional field) | The engine does not demand a field the contract makes optional |
+| `local-store.odcs.yaml` | `test_the_engine_accepts_metadata_with_fields_the_contract_does_not_list` | Extra metadata fields are allowed and ignored |
+| `local-store.odcs.yaml` | `test_the_engine_refuses_a_transcript_without_timestamps_as_the_contract_says` | A transcript must have at least one timestamp |

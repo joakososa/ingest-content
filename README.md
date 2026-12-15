@@ -46,7 +46,8 @@ uv run engine/import_prototype.py <prototype folder>   # once: import Ingest-AI'
 | --- | --- |
 | `engine/store.py` | The local item store: `data/items/<video_id>/` with `item.json`, `metadata.json`, `transcript.md` |
 | `engine/import_prototype.py` | Imports the prototype's transcripts (ENG-09, ADR-0018); safe to run again |
-| `engine/tests/` | pytest tests |
+| `engine/tests/` | pytest tests, including the contract test of the item store |
+| `docs/contracts/local-store.odcs.yaml` | Contract of the item store (ODCS): the files of each item and their rules |
 
 ## Development
 
