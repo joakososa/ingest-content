@@ -31,6 +31,23 @@ Working rules: [AGENTS.md](AGENTS.md). Plan: [docs/PLAN.md](docs/PLAN.md). Archi
 [docs/architecture.md](docs/architecture.md). ADRs: [docs/decisions/](docs/decisions/README.md). Specs:
 [docs/specs/](docs/specs/). API contract: [docs/api.md](docs/api.md). Schema: [docs/db-schema.md](docs/db-schema.md).
 
+## Local MVP: engine (Python)
+
+The MVP of `ingest-content` runs on Joaquin's PC (ADR-0015, ADR-0016); the rest of this README is still `ping`'s
+until the cloud stage. It needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12+ and the dependencies
+on first use. Captured content goes to `data/`, which git ignores: never commit it.
+
+```sh
+uv run pytest                                          # engine tests (invented fixtures, no network)
+uv run engine/import_prototype.py <prototype folder>   # once: import Ingest-AI's transcripts as pending items
+```
+
+| Path | What |
+| --- | --- |
+| `engine/store.py` | The local item store: `data/items/<video_id>/` with `item.json`, `metadata.json`, `transcript.md` |
+| `engine/import_prototype.py` | Imports the prototype's transcripts (ENG-09, ADR-0018); safe to run again |
+| `engine/tests/` | pytest tests |
+
 ## Development
 
 ```sh

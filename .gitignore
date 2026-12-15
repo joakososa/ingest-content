@@ -10,3 +10,8 @@ test-results/
 
 # Captured content of the local engine and viewer: never committed (ENG-08)
 /data/
+
+# Python (local engine and viewer)
+.venv/
+__pycache__/
+.pytest_cache/
