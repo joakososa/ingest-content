@@ -1,0 +1,176 @@
+# Contract of the local item store of the MVP (ADR-0015, ADR-0016), in ODCS (Open Data Contract Standard) v3.2.0:
+# the files the engine writes in `data/items/<video_id>/` and the viewer reads, with their rules; no SLAs
+# (ADR-0014). `engine/tests/test_contract_local_store.py` checks that this file is valid ODCS and that what the
+# engine writes and accepts matches it. Later plan rows extend it (the result file in 3d, the seen state in 4).
+apiVersion: v3.2.0
+kind: DataContract
+id: ingest-content-local-store
+name: local-store
+version: 1.0.0
+status: active
+description:
+  purpose: >-
+    The inbox of the local MVP: one folder per item (a YouTube video) with its record, the video's metadata and
+    its transcript. Written by the engine (`engine/`), read by the engine and the local viewer (`viewer/`).
+  usage: >-
+    Lives in the repo's `data/` folder, which git ignores: captured content never enters the repository (ENG-08).
+    One folder per item, `data/items/<video_id>/`, named with the video id. Files are UTF-8; JSON files are
+    written whole through a temporary file, so a reader never sees half a file. An item folder is built aside and
+    moved into place at the end, so a folder in `data/items/` is always complete; names starting with "." are
+    work in progress and are skipped by readers. Names in English (ADR-0010); text meant for Joaquin (reasons) in
+    Spanish.
+  limitations: >-
+    Only on Joaquin's PC. Items are never deleted by the engine or the viewer (ADR-0006, Soft delete and audit
+    log, applies in spirit: nothing is removed). Not shared between processes running at the same time.
+servers:
+  - server: local
+    type: local
+    path: ./data/items/<video_id>/
+    format: json
+    encoding: UTF-8
+    description: Folder `data/items/` of the repo on Joaquin's PC (git-ignored).
+schema:
+  - name: item
+    physicalName: item.json
+    physicalType: file
+    logicalType: object
+    description: >-
+      The item's record, one JSON object per item. The folder name and `video_id` are the same.
+    properties:
+      - name: video_id
+        physicalType: string
+        logicalType: string
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        logicalTypeOptions:
+          pattern: "^[A-Za-z0-9_-]{11}$"
+        description: YouTube video id (11 letters, digits, "-" or "_"); also the folder's name.
+      - name: status
+        physicalType: string
+        logicalType: string
+        required: true
+        enum:
+          - { value: pending, description: "Added, not processed yet (or its result did not pass validation, ENG-05)" }
+          - { value: ready, description: "It has its news card or talk sheet (ENG-04)" }
+          - { value: failed, description: "It could not be processed; `reason` says why (ENG-06)" }
+        description: Where the item is in the engine (ENG-01 to ENG-09).
+      - name: added_at
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          format: date-time
+        description: >-
+          When the item entered the inbox, ISO 8601 with offset. For items imported from the prototype, the
+          prototype's download date (ADR-0018). The viewer orders by it, last added first (VIEW-01).
+      - name: origin
+        physicalType: string
+        logicalType: string
+        required: true
+        enum:
+          - { value: prototype, description: "Imported from the prototype Ingest-AI (ENG-09, ADR-0018)" }
+          - { value: playlist, description: "Added from a YouTube playlist (ENG-01)" }
+        description: How the item entered the inbox.
+      - name: reason
+        physicalType: string
+        logicalType: string
+        required: false
+        description: >-
+          Why the item failed, in plain Spanish (ENG-06). Always present in the file: a non-empty text when
+          `status` is `failed`, null otherwise.
+  - name: metadata
+    physicalName: metadata.json
+    physicalType: file
+    logicalType: object
+    description: >-
+      The video's metadata, as downloaded from YouTube (the prototype's `fetch_transcript.py` shape, kept by the
+      engine). Title, channel, dates, duration and links of cards and sheets come from here, never from the model
+      (ADR-0016). An item is only created when the required fields are valid (ADR-0018). Other fields may appear
+      and are ignored by readers.
+    properties:
+      - name: id
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: "^[A-Za-z0-9_-]{11}$"
+        description: YouTube video id; the same as the folder's name.
+      - name: url
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          minLength: 1
+        description: Link to the video.
+      - name: title
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: "\\S"
+        description: Title of the video (not blank).
+      - name: channel
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: "\\S"
+        description: Name of the channel (not blank).
+      - name: upload_date
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: "^[0-9]{8}$"
+        description: Publication date as YouTube gives it, `YYYYMMDD`.
+      - name: duration
+        physicalType: number
+        logicalType: integer
+        required: true
+        logicalTypeOptions:
+          minimum: 1
+        description: Duration in whole seconds. Every timestamp of a result must be within it (ENG-05).
+      - name: channel_url
+        physicalType: string
+        logicalType: string
+        required: false
+        description: Link to the channel.
+      - name: chapters
+        physicalType: array
+        logicalType: array
+        required: false
+        description: The video's chapters as YouTube gives them (`start_time`, `title`, `end_time`); may be empty.
+      - name: description
+        physicalType: string
+        logicalType: string
+        required: false
+        description: The video's description.
+      - name: captions
+        physicalType: object
+        logicalType: object
+        required: false
+        description: >-
+          Which subtitles were used and why (`kind`, `key`, `original_language`, `detected_by`, `warning`,
+          `diagnostics`): never an automatic translation when the original exists (ENG-02).
+      - name: fetched_at
+        physicalType: string
+        logicalType: string
+        required: false
+        logicalTypeOptions:
+          format: date-time
+        description: When the metadata and transcript were downloaded, ISO 8601 with offset.
+      - name: yt_dlp_version
+        physicalType: string
+        logicalType: string
+        required: false
+        description: Version of yt-dlp that downloaded it.
+  - name: transcript
+    physicalName: transcript.md
+    physicalType: file
+    logicalType: object
+    description: >-
+      The transcript in the video's original language (ENG-02), Markdown: a header with the video's data, a `---`
+      line, then the text in paragraphs of about 30 seconds, each starting with its timestamp `[mm:ss]` (or
+      `[h:mm:ss]` past one hour), and chapter titles as `## [mm:ss] <title>`. It has at least one timestamp. Kept
+      so an item can be processed again without downloading it (ENG-07).
