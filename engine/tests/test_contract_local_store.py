@@ -79,20 +79,25 @@ def file_presence_errors(folder: Path) -> list[str]:
     status = json.loads((folder / store.ITEM_FILE).read_text(encoding="utf-8"))["status"]
     present = {p.name for p in folder.iterdir()}
     errors = []
-    for obj in contract()["schema"]:
-        rule = next(c["value"] for c in obj["customProperties"] if c["property"] == "filePresence")
+    for obj in item_objects():
+        rule = presence(obj)
         name = obj["physicalName"]
         if status in rule["requiredWhen"] and name not in present:
             errors.append(f"{name} missing for a {status} item")
         if name in present and status not in rule["allowedWhen"]:
             errors.append(f"{name} not allowed for a {status} item")
-    known = {o["physicalName"] for o in contract()["schema"]}
+    known = {o["physicalName"] for o in item_objects()}
     errors += [f"{name} is not in the contract" for name in sorted(present - known)]
     return errors
 
 
 def presence(obj: dict) -> dict:
     return next(c["value"] for c in obj["customProperties"] if c["property"] == "filePresence")
+
+
+def item_objects() -> list[dict]:
+    """The contract's objects that are files of an item folder (those with a `filePresence` rule)."""
+    return [o for o in contract()["schema"] if any(c["property"] == "filePresence" for c in o["customProperties"])]
 
 
 def metadata_properties(required: bool) -> list[dict]:
@@ -134,7 +139,7 @@ def test_an_item_folder_holds_exactly_the_files_of_the_contract(prototype, data_
     files = sorted(p.name for p in store.item_dir(data_dir, VIDEO).iterdir())
 
     # Then it has the files the contract requires for a pending item, named as the contract says, and nothing else
-    assert files == sorted(o["physicalName"] for o in contract()["schema"] if "pending" in presence(o)["requiredWhen"])
+    assert files == sorted(o["physicalName"] for o in item_objects() if "pending" in presence(o)["requiredWhen"])
     assert (store.ITEM_FILE, store.METADATA_FILE, store.TRANSCRIPT_FILE, store.RESULT_FILE) == tuple(
         schema_object(n)["physicalName"] for n in ("item", "metadata", "transcript", "result"))
 
@@ -175,8 +180,7 @@ def test_an_item_added_from_a_playlist_matches_the_contract(data_dir):
 def test_every_object_of_the_contract_says_when_its_file_is_present():
     # Given the contract's objects
     # When their file-presence rules are read
-    rules = {o["physicalName"]: next(c["value"] for c in o["customProperties"] if c["property"] == "filePresence")
-             for o in contract()["schema"]}
+    rules = {o["physicalName"]: presence(o) for o in item_objects()}
 
     # Then each names statuses from the item's list, and a required file is always allowed
     status = next(p for p in schema_object("item")["properties"] if p["name"] == "status")
