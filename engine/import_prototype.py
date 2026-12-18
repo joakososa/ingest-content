@@ -14,10 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import shutil
 import sys
-import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,10 +23,6 @@ if __package__ in (None, ""):  # run as a script: make `engine` importable from 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from engine import store  # noqa: E402
-
-# A transcript line that starts with a timestamp: "[01:02] …", "[1:02:03] …" or a chapter "## [00:00] …".
-_TIMESTAMP_LINE = re.compile(r"^(?:## )?\[(?:\d+:)?\d{1,2}:\d{2}\]", re.MULTILINE)
-_UPLOAD_DATE = re.compile(r"\d{8}")
 
 
 @dataclass
@@ -88,48 +81,20 @@ def check_folder(folder: Path) -> str | None:
         meta = json.loads(metadata_path.read_text(encoding="utf-8"))
     except (ValueError, UnicodeDecodeError):
         return f"{store.METADATA_FILE} no es JSON válido"
-    if not isinstance(meta, dict):
-        return f"{store.METADATA_FILE} no tiene el formato esperado"
-
-    if meta.get("id") != folder.name:
-        return f"el id de {store.METADATA_FILE} ({meta.get('id')!r}) no es el de la carpeta"
-    for key, name in (("url", "link"), ("title", "título"), ("channel", "canal")):
-        if not isinstance(meta.get(key), str) or not meta[key].strip():
-            return f"a {store.METADATA_FILE} le falta el {name} ({key})"
-    if not isinstance(meta.get("upload_date"), str) or not _UPLOAD_DATE.fullmatch(meta["upload_date"]):
-        return f"a {store.METADATA_FILE} le falta la fecha de publicación (upload_date, AAAAMMDD)"
-    duration = meta.get("duration")
-    if isinstance(duration, bool) or not isinstance(duration, int) or duration <= 0:
-        return f"a {store.METADATA_FILE} le falta la duración en segundos (duration)"
-
+    problem = store.check_metadata(meta, folder.name)
+    if problem:
+        return problem
     try:
         transcript = transcript_path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         return f"{store.TRANSCRIPT_FILE} no es texto UTF-8"
-    if not _TIMESTAMP_LINE.search(transcript):
-        return f"{store.TRANSCRIPT_FILE} no tiene marcas de tiempo [mm:ss]"
-    return None
+    return store.check_transcript(transcript)
 
 
 def _copy_as_pending_item(folder: Path, data_dir: Path) -> None:
-    """Builds the item in a temporary folder and moves it into place at the end, so a failure leaves nothing."""
     meta = json.loads((folder / store.METADATA_FILE).read_text(encoding="utf-8"))
-    items = store.items_dir(data_dir)
-    work = Path(tempfile.mkdtemp(prefix=".import-", dir=items))
-    try:
-        for name in (store.METADATA_FILE, store.TRANSCRIPT_FILE):
-            shutil.copyfile(folder / name, work / name)
-        store.write_json(work / store.ITEM_FILE, {
-            "video_id": folder.name,
-            "status": store.PENDING,
-            "added_at": _added_at(meta),
-            "origin": "prototype",
-            "reason": None,
-        })
-        work.rename(store.item_dir(data_dir, folder.name))
-    except BaseException:
-        shutil.rmtree(work, ignore_errors=True)
-        raise
+    store.create_item(data_dir, folder.name, status=store.PENDING, origin="prototype", added_at=_added_at(meta),
+                      files={name: folder / name for name in (store.METADATA_FILE, store.TRANSCRIPT_FILE)})
 
 
 def _added_at(meta: dict) -> str:

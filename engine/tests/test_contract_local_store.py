@@ -17,7 +17,8 @@ import yaml
 
 from engine import store
 from engine.import_prototype import check_folder, import_prototype
-from engine.tests.conftest import invented_metadata
+from engine.load_playlist import load_playlist
+from engine.tests.conftest import FakeYouTube, invented_metadata
 
 REPO = Path(__file__).resolve().parents[2]
 CONTRACT_FILE = REPO / "docs" / "contracts" / "local-store.odcs.yaml"
@@ -124,6 +125,23 @@ def test_item_json_written_by_the_engine_matches_the_contract(prototype, data_di
     # and its key is the folder's name, and `reason` is null because it did not fail
     assert item["video_id"] == store.item_dir(data_dir, VIDEO).name
     assert (item["reason"] is None) == (item["status"] != "failed")
+
+
+def test_an_item_added_from_a_playlist_matches_the_contract(data_dir):
+    # Given a video added from a playlist
+    load_playlist("https://www.youtube.com/playlist?list=PL_inventada", 1, data_dir, FakeYouTube(video_ids=[VIDEO]),
+                  sleep=lambda s: None)
+    folder = store.item_dir(data_dir, VIDEO)
+
+    # When its files are read
+    item = store.read_item(data_dir, VIDEO)
+    meta = json.loads((folder / store.METADATA_FILE).read_text(encoding="utf-8"))
+
+    # Then it has the contract's files, its record matches the contract exactly and its metadata matches it too
+    assert sorted(p.name for p in folder.iterdir()) == sorted(o["physicalName"] for o in contract()["schema"])
+    assert contract_errors("item", item, exact=True) == []
+    assert item["origin"] == "playlist"
+    assert contract_errors("metadata", meta, exact=False) == []
 
 
 @pytest.mark.parametrize("field,value", [

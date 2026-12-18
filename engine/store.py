@@ -61,3 +61,67 @@ def write_json(path: Path, value: object) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, path)
+
+
+# --- Checks of what an item needs (the contract's required fields and rules) -----------------------------------------
+
+# A transcript line that starts with a timestamp: "[01:02] …", "[1:02:03] …" or a chapter "## [00:00] …".
+_TIMESTAMP_LINE = re.compile(r"^(?:## )?\[(?:\d+:)?\d{1,2}:\d{2}\]", re.MULTILINE)
+_UPLOAD_DATE = re.compile(r"\d{8}")
+
+
+def check_metadata(meta: object, video_id: str) -> str | None:
+    """Why the metadata cannot make an item (in plain Spanish), or None when it has what the cards need."""
+    if not isinstance(meta, dict):
+        return f"{METADATA_FILE} no tiene el formato esperado"
+    if meta.get("id") != video_id:
+        return f"el id de {METADATA_FILE} ({meta.get('id')!r}) no es el del video ({video_id})"
+    for key, name in (("url", "link"), ("title", "título"), ("channel", "canal")):
+        if not isinstance(meta.get(key), str) or not meta[key].strip():
+            return f"a {METADATA_FILE} le falta el {name} ({key})"
+    if not isinstance(meta.get("upload_date"), str) or not _UPLOAD_DATE.fullmatch(meta["upload_date"]):
+        return f"a {METADATA_FILE} le falta la fecha de publicación (upload_date, AAAAMMDD)"
+    duration = meta.get("duration")
+    if isinstance(duration, bool) or not isinstance(duration, int) or duration <= 0:
+        return f"a {METADATA_FILE} le falta la duración en segundos (duration)"
+    return None
+
+
+def check_transcript(text: str) -> str | None:
+    """Why the text cannot be an item's transcript, or None."""
+    if not _TIMESTAMP_LINE.search(text):
+        return f"{TRANSCRIPT_FILE} no tiene marcas de tiempo [mm:ss]"
+    return None
+
+
+# --- Creating an item ------------------------------------------------------------------------------------------------
+
+
+def create_item(data_dir: Path, video_id: str, *, status: str, origin: str, added_at: str,
+                reason: str | None = None, files: dict[str, str | Path]) -> None:
+    """Creates the item's folder with its record and `files` (name → text, or a file to copy).
+
+    The folder is built aside (a name starting with ".") and moved into place at the end, so a failure leaves
+    nothing and a reader never sees half an item. Refuses to replace an item that exists.
+    """
+    import shutil
+    import tempfile
+
+    if has_item(data_dir, video_id):
+        raise FileExistsError(f"the item {video_id} already exists")
+    items = items_dir(data_dir)
+    items.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=".new-", dir=items))
+    try:
+        for name, content in files.items():
+            if isinstance(content, Path):
+                shutil.copyfile(content, work / name)
+            else:
+                (work / name).write_text(content, encoding="utf-8", newline="\n")
+        write_json(work / ITEM_FILE, {
+            "video_id": video_id, "status": status, "added_at": added_at, "origin": origin, "reason": reason,
+        })
+        work.rename(item_dir(data_dir, video_id))
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise

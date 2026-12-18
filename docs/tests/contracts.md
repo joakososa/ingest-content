@@ -13,6 +13,7 @@ required, allowed values, `logicalTypeOptions`), so a change to the contract cha
 | `local-store.odcs.yaml` | `test_the_contract_is_valid_odcs_v3_2_0` | The file validates against the official ODCS JSON Schema (`engine/tests/schemas/`) |
 | `local-store.odcs.yaml` | `test_an_item_folder_holds_exactly_the_files_of_the_contract` | An item folder has `item.json`, `metadata.json` and `transcript.md`, the names the contract and the code use, and nothing else |
 | `local-store.odcs.yaml` | `test_item_json_written_by_the_engine_matches_the_contract` | The engine's `item.json` has every field of the contract and no other, with the contract's types, values and formats; `video_id` is the folder's name; `reason` is null unless failed |
+| `local-store.odcs.yaml` | `test_an_item_added_from_a_playlist_matches_the_contract` | An item added from a playlist has the contract's files, its record matches exactly and its metadata matches |
 | `local-store.odcs.yaml` | `test_the_item_contract_refuses_values_outside_it[…]` (7 cases) | The check catches a status or origin outside the list, a bad video id, a date without offset or not a date, a non-text reason and an extra field |
 | `local-store.odcs.yaml` | `test_the_invented_metadata_of_the_tests_matches_the_contract` | The tests' valid metadata is valid for the contract |
 | `local-store.odcs.yaml` | `test_the_engine_refuses_metadata_without_a_required_field_of_the_contract[…]` (one per required field) | The engine refuses metadata without any field the contract requires |

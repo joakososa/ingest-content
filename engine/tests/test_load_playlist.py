@@ -110,7 +110,7 @@ def test_ENG_09_videos_imported_from_the_prototype_count_as_already_added(data_d
     # Then the imported ones are skipped without asking YouTube, and left as they were
     assert report.added == [IDS[4], IDS[3]]
     assert IDS[5] not in youtube.videos_asked() and IDS[6] not in youtube.videos_asked()
-    assert {k: v for k, v in snapshot(data_dir).items() if k.startswith(tuple(IDS[5:]))} == before
+    assert {k: v for k, v in snapshot(data_dir).items() if k.split("/")[1] in IDS[5:]} == before
 
 
 # --- What an added item holds --------------------------------------------------------------------------------------
