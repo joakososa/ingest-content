@@ -267,6 +267,6 @@ def test_ENG_08_the_engine_keeps_items_in_the_git_ignored_data_folder():
     assert default == repo / "data"
     if shutil.which("git") is None or not (repo / ".git").exists():
         pytest.skip("not a git checkout")
-    relative = [str(p.relative_to(repo)) for p in item_files]
+    relative = [p.relative_to(repo).as_posix() for p in item_files]  # git takes and prints "/" on Windows too
     result = subprocess.run(["git", "check-ignore", "--no-index", *relative], cwd=repo, capture_output=True, text=True)
     assert sorted(result.stdout.split()) == sorted(relative)

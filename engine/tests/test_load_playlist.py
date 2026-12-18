@@ -257,6 +257,37 @@ def test_ENG_06_a_failed_video_counts_as_added_and_is_not_asked_for_again(data_d
 # --- Waiting, listing errors and the command ------------------------------------------------------------------------
 
 
+def test_ENG_06_a_video_that_cannot_be_saved_is_reported_and_the_run_goes_on(data_dir, monkeypatch, capsys):
+    # Given a playlist of three videos, and a disk that refuses to save the middle one (e.g. a folder held on Windows)
+    youtube = FakeYouTube(title="Mi playlist inventada", video_ids=IDS[:3])
+    create_item = store.create_item
+
+    def refuse_one(folder, video_id, **kwargs):
+        if video_id == IDS[1]:
+            raise PermissionError(5, "Acceso denegado", "data/items/.new-x")
+        create_item(folder, video_id, **kwargs)
+
+    monkeypatch.setattr(store, "create_item", refuse_one)
+
+    # When the three are loaded with the command
+    code = main([URL, "3", "--data", str(data_dir), "--sleep", "0"], youtube=youtube)
+
+    # Then the other two are added, the middle one is reported as failed with the reason in Spanish,
+    # and it is left out of the inbox so the next run tries it again
+    out = capsys.readouterr().out
+    assert code == 0
+    assert store.has_item(data_dir, IDS[2]) and store.has_item(data_dir, IDS[0])
+    assert not store.has_item(data_dir, IDS[1])
+    assert "2 agregados" in out and "1 fallido" in out
+    assert f"{IDS[1]}: no se pudo guardar en la carpeta del inbox" in out
+    assert "queda 1 sin agregar" in out
+
+    # And the next run adds it
+    monkeypatch.setattr(store, "create_item", create_item)
+    report = run(FakeYouTube(title="Mi playlist inventada", video_ids=IDS[:3]), data_dir, 1)
+    assert report.added == [IDS[1]]
+
+
 def test_ADR_0016_it_waits_a_few_seconds_between_videos(data_dir):
     # Given a playlist of three videos
     youtube = FakeYouTube(video_ids=IDS[:3])
