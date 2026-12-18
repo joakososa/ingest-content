@@ -104,3 +104,98 @@ def snapshot(folder: Path) -> dict[str, bytes]:
     if not folder.exists():
         return {}
     return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+# --- A fake YouTube for the engine's download steps (no network) -------------------------------------------------------
+
+def invented_json3(lines: list[tuple[float, str]]) -> str:
+    """Captions in YouTube's json3 shape: one event per (second, text)."""
+    events = [{"tStartMs": int(t * 1000), "segs": [{"utf8": text}]} for t, text in lines]
+    return json.dumps({"events": events})
+
+
+def caption_url(video_id: str, key: str) -> str:
+    return f"https://captions.invalid/{video_id}/{key}"
+
+
+def invented_info(video_id: str, *, original: str = "en", dubbed: tuple[str, ...] = (),
+                  manual: tuple[str, ...] = (), auto_orig: bool = True, translations: tuple[str, ...] = (),
+                  info_language: str | None = None, mark_original_audio: bool = True, **overrides) -> dict:
+    """What yt-dlp's extract_info returns for a video, reduced to what the engine reads. All invented.
+
+    `original`: language of the original audio; `dubbed`: languages of dubbed audio tracks; `manual`: languages of
+    subtitles uploaded by the creator; `auto_orig`: YouTube's automatic captions of the original audio
+    (`<lang>-orig`); `translations`: automatic translations offered by YouTube.
+    """
+    audio = [{"acodec": "opus", "language": original, "language_preference": 10 if mark_original_audio else -1}]
+    audio += [{"acodec": "opus", "language": lang, "language_preference": -1} for lang in dubbed]
+
+    def track(key: str) -> list[dict]:
+        return [{"ext": "srv1", "url": caption_url(video_id, key) + ".srv1"},
+                {"ext": "json3", "url": caption_url(video_id, key)}]
+
+    automatic = {f"{original}-orig": track(f"{original}-orig")} if auto_orig else {}
+    automatic.update({lang: track(lang) for lang in translations})
+    info = {
+        "id": video_id,
+        "webpage_url": f"https://www.youtube.com/watch?v={video_id}",
+        "title": f"Video inventado {video_id}",
+        "channel": "Canal de prueba",
+        "channel_url": "https://www.youtube.com/@canal-de-prueba",
+        "upload_date": "20261120",
+        "duration": 95,
+        "chapters": [],
+        "description": "Descripción inventada.",
+        "language": info_language or (dubbed[0] if dubbed else original),
+        "formats": [{"acodec": "none", "vcodec": "avc1"}, *audio],
+        "subtitles": {lang: track(lang) for lang in manual},
+        "automatic_captions": automatic,
+    }
+    info.update(overrides)
+    return info
+
+
+INVENTED_CAPTION_LINES = [(0.0, "Hola, esto es inventado."), (12.5, "Sigue la charla."),
+                          (31.0, "Segundo párrafo."), (64.2, "Tercer párrafo y fin.")]
+
+
+class FakeYouTube:
+    """Plays YouTube for the engine: a playlist, the info of each video and its caption files.
+
+    A video whose info is an exception raises it, as yt-dlp does for a private, deleted or blocked video.
+    Records every request, so tests can check what was (and was not) asked.
+    """
+
+    version = "2026.12.01-fake"
+
+    def __init__(self, title: str = "Playlist inventada", video_ids: list[str] | None = None,
+                 infos: dict[str, dict | Exception] | None = None, listing_error: Exception | None = None):
+        self.title = title
+        self.video_ids = list(video_ids or [])
+        self.infos = {v: invented_info(v) for v in self.video_ids}
+        self.infos.update(infos or {})
+        self.listing_error = listing_error
+        self.requests: list[str] = []
+
+    def list_playlist(self, url: str) -> tuple[str, list[str]]:
+        self.requests.append(f"playlist {url}")
+        if self.listing_error:
+            raise self.listing_error
+        return self.title, list(self.video_ids)
+
+    def video_info(self, video_id: str) -> dict:
+        self.requests.append(f"video {video_id}")
+        info = self.infos[video_id]
+        if isinstance(info, Exception):
+            raise info
+        return info
+
+    def fetch_text(self, url: str) -> str:
+        self.requests.append(f"captions {url}")
+        return invented_json3(INVENTED_CAPTION_LINES)
+
+    def videos_asked(self) -> list[str]:
+        return [r.split(" ", 1)[1] for r in self.requests if r.startswith("video ")]
+
+    def captions_asked(self) -> list[str]:
+        return [r.split(" ", 1)[1] for r in self.requests if r.startswith("captions ")]
