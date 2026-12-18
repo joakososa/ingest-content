@@ -50,6 +50,50 @@ def test_ENG_02_as_a_last_resort_the_language_field_of_youtube_is_used():
     assert language == "en"
 
 
+def no_language_signal(manual: tuple[str, ...]) -> dict:
+    """A video where YouTube says nothing about the language: no audio language, no original automatic captions, no
+    `language` field; only the subtitles the creator uploaded."""
+    return invented_info(VIDEO, original="en", manual=manual, auto_orig=False,
+                         formats=[{"acodec": "none", "vcodec": "avc1"}, {"acodec": "opus"}], language=None)
+
+
+def test_ENG_02_with_no_other_signal_a_single_track_by_the_creator_gives_the_language():
+    # Given a video where YouTube does not say its language, with a single subtitle track uploaded by the creator
+    info = no_language_signal(manual=("en-US",))
+
+    # When its original language is detected and the caption track is chosen
+    language, how = captions.detect_original_language(info)
+    track = captions.pick_caption_track(info, language)
+
+    # Then the language is that track's, and that track is used
+    assert language == "en"
+    assert "creador" in how
+    assert track is not None and track[:2] == ("manual", "en-US")
+
+
+def test_ENG_02_with_no_other_signal_tracks_by_the_creator_in_several_languages_give_no_language():
+    # Given a video where YouTube does not say its language, with creator subtitles in English and Spanish
+    info = no_language_signal(manual=("en", "es"))
+
+    # When its original language is detected
+    language, _ = captions.detect_original_language(info)
+
+    # Then it stays unknown: one of them is probably a translation, and guessing could pick it
+    assert language is None
+
+
+def test_ENG_02_the_language_field_comes_before_a_single_track_by_the_creator():
+    # Given a video whose `language` field says Spanish, with a single subtitle track uploaded by the creator in English
+    info = invented_info(VIDEO, original="es", manual=("en",), auto_orig=False, mark_original_audio=False,
+                         info_language="es")
+
+    # When its original language is detected
+    language, _ = captions.detect_original_language(info)
+
+    # Then YouTube's field wins, so the English track (a translation by the creator) is not used
+    assert language == "es"
+
+
 # --- Choosing the caption track -------------------------------------------------------------------------------------
 
 
