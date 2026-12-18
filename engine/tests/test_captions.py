@@ -50,6 +50,94 @@ def test_ENG_02_as_a_last_resort_the_language_field_of_youtube_is_used():
     assert language == "en"
 
 
+def no_language_signal(manual: tuple[str, ...], **overrides) -> dict:
+    """A video where YouTube says nothing about the language: no audio language, no original automatic captions, no
+    `language` field; only the subtitles the creator uploaded."""
+    return invented_info(VIDEO, original="en", manual=manual, auto_orig=False,
+                         formats=[{"acodec": "none", "vcodec": "avc1"}, {"acodec": "opus"}], language=None,
+                         **overrides)
+
+
+def test_ENG_02_with_no_other_signal_a_single_track_by_the_creator_gives_the_language():
+    # Given a video where YouTube does not say its language, with a single subtitle track uploaded by the creator
+    info = no_language_signal(manual=("en-US",))
+
+    # When its original language is detected and the caption track is chosen
+    language, how = captions.detect_original_language(info)
+    track = captions.pick_caption_track(info, language)
+
+    # Then the language is that track's, and that track is used
+    assert language == "en"
+    assert "creador" in how
+    assert track is not None and track[:2] == ("manual", "en-US")
+
+
+def test_ENG_02_with_tracks_by_the_creator_in_several_languages_the_one_in_the_language_of_the_title_is_used():
+    # Given a video where YouTube does not say its language, with creator subtitles in English and Spanish,
+    # and a title and description written in Spanish
+    info = no_language_signal(manual=("en", "es"), title="Una charla inventada sobre cómo se cocina el pan casero",
+                              description="En este video inventado explicamos paso a paso cómo hacer pan en casa, "
+                                          "con harina, agua, sal y mucha paciencia.")
+
+    # When its original language is detected and the caption track is chosen
+    language, how = captions.detect_original_language(info)
+    track = captions.pick_caption_track(info, language)
+
+    # Then it is Spanish, and the creator's Spanish track is used
+    assert language == "es"
+    assert "título" in how
+    assert track is not None and track[:2] == ("manual", "es")
+
+
+def test_ENG_02_with_tracks_by_the_creator_in_several_languages_none_like_the_title_english_is_used():
+    # Given creator subtitles in Spanish and English, and a title and description in German
+    info = no_language_signal(manual=("es", "en"), title="Ein erfundener Vortrag über das Backen von Brot",
+                              description="In diesem erfundenen Video erklären wir Schritt für Schritt, wie man "
+                                          "zu Hause Brot backt.")
+
+    # When its original language is detected
+    language, _ = captions.detect_original_language(info)
+
+    # Then English is used
+    assert language == "en"
+
+
+def test_ENG_02_with_tracks_by_the_creator_in_several_languages_none_like_the_title_nor_english_the_first_is_used():
+    # Given creator subtitles in French and Spanish, and a title and description in German
+    info = no_language_signal(manual=("fr", "es"), title="Ein erfundener Vortrag über das Backen von Brot",
+                              description="In diesem erfundenen Video erklären wir Schritt für Schritt, wie man "
+                                          "zu Hause Brot backt.")
+
+    # When its original language is detected
+    language, _ = captions.detect_original_language(info)
+
+    # Then a track is still used (the first, in a fixed order), since any transcript is better than none
+    assert language == "es"
+
+
+def test_ENG_02_with_no_signal_and_no_tracks_by_the_creator_the_language_stays_unknown():
+    # Given a video where YouTube says nothing about the language and the creator uploaded no subtitles
+    info = no_language_signal(manual=())
+
+    # When its original language is detected
+    language, _ = captions.detect_original_language(info)
+
+    # Then it stays unknown, so the video fails (ENG-06) instead of using an automatic translation
+    assert language is None
+
+
+def test_ENG_02_the_language_field_comes_before_a_single_track_by_the_creator():
+    # Given a video whose `language` field says Spanish, with a single subtitle track uploaded by the creator in English
+    info = invented_info(VIDEO, original="es", manual=("en",), auto_orig=False, mark_original_audio=False,
+                         info_language="es")
+
+    # When its original language is detected
+    language, _ = captions.detect_original_language(info)
+
+    # Then YouTube's field wins, so the English track (a translation by the creator) is not used
+    assert language == "es"
+
+
 # --- Choosing the caption track -------------------------------------------------------------------------------------
 
 

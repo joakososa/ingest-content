@@ -29,6 +29,9 @@ def detect_original_language(info: dict) -> tuple[str | None, str]:
     1. the audio track yt-dlp marks as original (language_preference = 10)
     2. if YouTube made automatic captions for a single audio track ("xx-orig"), that language
     3. info["language"]
+    4. the subtitles the creator uploaded (Joaquin, 2026-12-18: a transcript by the creator, even a translation, is
+       better than none; never an automatic translation): a single language is taken as it is; among several, the
+       one the title and description are written in, else English, else the first in alphabetical order
     """
     for f in info.get("formats") or []:
         if f.get("acodec") not in (None, "none") and f.get("language") \
@@ -39,7 +42,49 @@ def detect_original_language(info: dict) -> tuple[str | None, str]:
     if len(orig_keys) == 1:
         return base_lang(orig_keys[0][: -len("-orig")]), "única pista de subtítulos automáticos original"
 
-    return base_lang(info.get("language")), "campo language de YouTube (poco confiable)"
+    if info.get("language"):
+        return base_lang(info["language"]), "campo language de YouTube (poco confiable)"
+
+    creator = sorted({base_lang(k) for k in (info.get("subtitles") or {}) if k != "live_chat"})
+    if len(creator) == 1:
+        return creator[0], "única pista de subtítulos subida por el creador"
+    if creator:
+        guess = _language_of_text(f"{info.get('title') or ''}\n{(info.get('description') or '')[:500]}", creator)
+        if guess:
+            return guess, "idioma del título y la descripción, entre las pistas subidas por el creador"
+        if "en" in creator:
+            return "en", "inglés, entre varias pistas subidas por el creador"
+        return creator[0], "primera de varias pistas subidas por el creador"
+
+    return None, "YouTube no dice el idioma del video"
+
+
+TEXT_LANGUAGE_MIN_PROBABILITY = 0.9
+
+
+def _language_of_text(text: str, candidates: list[str]) -> str | None:
+    """The candidate language `text` is written in, or None when it is not clear. Offline (langdetect), limited to
+    the candidates so a short title is not taken for a close language (Spanish for Portuguese), and seeded so the
+    same text always gives the same answer."""
+    from langdetect import DetectorFactory, LangDetectException, detector_factory
+
+    if not text.strip():
+        return None
+    DetectorFactory.seed = 0
+    detector_factory.init_factory()
+    try:
+        detector = detector_factory._factory.create()
+        known = set(detector_factory._factory.langlist)
+        priors = {lang: 1.0 for lang in candidates if lang in known}
+        if not priors:
+            return None
+        detector.set_prior_map(priors)
+        detector.append(text)
+        best = detector.get_probabilities()[0]
+    except LangDetectException:
+        return None
+    lang = base_lang(best.lang)
+    return lang if lang in candidates and best.prob >= TEXT_LANGUAGE_MIN_PROBABILITY else None
 
 
 def pick_caption_track(info: dict, original: str | None) -> tuple[str, str, str] | None:
