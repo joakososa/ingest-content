@@ -10,7 +10,11 @@ import json
 
 from engine import results, store
 from engine.pending import list_items, main
-from engine.tests.conftest import INVENTED_TRANSCRIPT, invented_metadata, invented_news_result
+from engine.tests.conftest import (
+    INVENTED_TRANSCRIPT,
+    invented_metadata,
+    invented_news_result,
+)
 
 
 def add(data_dir, video_id: str, added_at: str, status: str = store.PENDING, **meta) -> None:

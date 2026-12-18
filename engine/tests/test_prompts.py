@@ -119,7 +119,7 @@ def test_ENG_04_the_command_uses_the_engine_scripts_and_prompts_that_exist():
     text = COMMAND.read_text(encoding="utf-8")
 
     # When the files it names are collected
-    named = set(re.findall(r"`((?:engine|data)/[^`\s]+)`", text))
+    named = {p.rstrip(".") for p in re.findall(r"(?<![\w/])((?:engine|data)/[\w./<>-]+)", text)}
 
     # Then it lists items, uses both prompts, saves each result through the validator and ends with the report,
     # and every engine file it names exists
