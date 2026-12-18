@@ -1,21 +1,22 @@
 # Contract of the local item store of the MVP (ADR-0015, ADR-0016), in ODCS (Open Data Contract Standard) v3.2.0:
 # the files the engine writes in `data/items/<video_id>/` and the viewer reads, with their rules; no SLAs
 # (ADR-0014). `engine/tests/test_contract_local_store.py` checks that this file is valid ODCS and that what the
-# engine writes and accepts matches it. Later plan rows extend it (the result file in 3d, the seen state in 4).
+# engine writes and accepts matches it. Later plan rows extend it (the seen state in 4).
 apiVersion: v3.2.0
 kind: DataContract
 id: ingest-content-local-store
 name: local-store
-version: 1.1.0
+version: 1.2.0
 status: active
 description:
   purpose: >-
-    The inbox of the local MVP: one folder per item (a YouTube video) with its record, the video's metadata and
-    its transcript. Written by the engine (`engine/`), read by the engine and the local viewer (`viewer/`).
+    The inbox of the local MVP: one folder per item (a YouTube video) with its record, the video's metadata, its
+    transcript and, once processed, its news card or talk sheet. Written by the engine (`engine/`), read by the engine and the local viewer (`viewer/`).
   usage: >-
     Lives in the repo's `data/` folder, which git ignores: captured content never enters the repository (ENG-08).
     One folder per item, `data/items/<video_id>/`, named with the video id. Which files a folder holds depends
-    on the item's status: a pending or ready item has all three; a failed item has its record, plus
+    on the item's status: a pending item has its record, metadata and transcript, and a ready item also its result;
+    a failed item has its record, plus
     `metadata.json` when YouTube gave the video's data (e.g. it failed for lack of captions in its original
     language), and never `transcript.md`; each object below says so in `filePresence`. Files are UTF-8; JSON
     files are written whole through a temporary file, so a reader never sees half a file. An item folder is built
@@ -88,6 +89,24 @@ schema:
         description: >-
           Why the item failed, in plain Spanish (ENG-06). Always present in the file: a non-empty text when
           `status` is `failed`, null otherwise.
+      - name: processed_at
+        physicalType: string
+        logicalType: string
+        required: false
+        logicalTypeOptions:
+          format: date-time
+        description: >-
+          When its current result was accepted (ENG-04), ISO 8601 with offset. Always present in the file: null
+          until the item is first ready.
+      - name: rejected_reason
+        physicalType: string
+        logicalType: string
+        required: false
+        description: >-
+          Why the last result written for the item was refused, in plain Spanish (ENG-05): incomplete, or with a
+          timestamp beyond the video's duration. Always present in the file: null when no result was refused, or
+          once a later result is accepted. A refused result is never kept: a pending item stays pending, and a ready
+          item keeps its previous result (ENG-07).
   - name: metadata
     physicalName: metadata.json
     physicalType: file
@@ -195,3 +214,88 @@ schema:
       line, then the text in paragraphs of about 30 seconds, each starting with its timestamp `[mm:ss]` (or
       `[h:mm:ss]` past one hour), and chapter titles as `## [mm:ss] <title>`. It has at least one timestamp. Kept
       so an item can be processed again without downloading it (ENG-07).
+  - name: result
+    physicalName: result.json
+    physicalType: file
+    logicalType: object
+    customProperties:
+      - property: filePresence
+        value:
+          requiredWhen: [ready]
+          allowedWhen: [ready]
+        description: The item statuses in which this file must be present, and in which it may be.
+    description: >-
+      The item's news card (VIEW-02) or talk sheet (VIEW-03), written by a subagent in Spanish (VIEW-04) and kept
+      only after it passes the engine's validation (ENG-05): the JSON Schema `engine/schemas/result.schema.json`
+      (which holds the shape of each list's entries) and every timestamp within the video's `duration`. Timestamps
+      `t` are whole seconds from the start of the video, so the viewer can open the video at that second. Title,
+      channel, dates, duration and link are not here: they come from `metadata.json` (ADR-0016). Processing the
+      item again replaces this file and nothing else (ENG-07).
+    properties:
+      - name: kind
+        physicalType: string
+        logicalType: string
+        required: true
+        enum:
+          - { value: news, description: "A news card (VIEW-02): `summary` and `facts`" }
+          - { value: talk, description: "A talk sheet (VIEW-03): `talk_type`, `speakers`, `thesis`, `sections`, `quality`" }
+        description: Whether the item is a news item or a talk (ENG-03).
+      - name: prompt
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: "\\S"
+        description: Version of the prompt that wrote it (e.g. `news-v1`), to compare results as prompts are tuned.
+      - name: written_at
+        physicalType: string
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          format: date-time
+        description: When the subagent wrote it, ISO 8601 with offset.
+      - name: summary
+        physicalType: string
+        logicalType: string
+        required: false
+        description: "News only, required there: the summary in two or three sentences."
+      - name: facts
+        physicalType: array
+        logicalType: array
+        required: false
+        description: >-
+          News only, required there, at least one: the concrete facts, each `{t, text}`, with their numbers when the
+          video gives them.
+      - name: talk_type
+        physicalType: string
+        logicalType: string
+        required: false
+        enum:
+          - { value: conference, description: "A conference talk" }
+          - { value: interview, description: "An interview" }
+          - { value: essay, description: "One creator presenting their own analysis" }
+        description: Talk only, required there (ENG-03).
+      - name: speakers
+        physicalType: array
+        logicalType: array
+        required: false
+        description: Talk only, required there, at least one name.
+      - name: thesis
+        physicalType: string
+        logicalType: string
+        required: false
+        description: "Talk only, required there: what the talk argues overall, in two or three sentences."
+      - name: sections
+        physicalType: array
+        logicalType: array
+        required: false
+        description: >-
+          Talk only, required there, at least one: the argument in the talk's own order, each `{t, title, short,
+          long}` (`long` about twice `short`).
+      - name: quality
+        physicalType: object
+        logicalType: object
+        required: false
+        description: >-
+          Talk only, required there: `content` (how much is real content and how much hook or filler), `ads` and
+          `needs_image` (lists of `{t, text}`), `title_vs_content` and `transcript_problems` (list of texts).

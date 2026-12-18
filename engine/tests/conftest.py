@@ -199,3 +199,45 @@ class FakeYouTube:
 
     def captions_asked(self) -> list[str]:
         return [r.split(" ", 1)[1] for r in self.requests if r.startswith("captions ")]
+
+
+# --- Invented results: a news card and a talk sheet, as a subagent writes them (ENG-04) -----------------------------
+
+
+def invented_news_result(**overrides) -> dict:
+    """A news card for a 90-second invented video (invented_metadata): every timestamp within it."""
+    result = {
+        "kind": "news",
+        "prompt": "news-v1",
+        "written_at": "2026-12-18T16:00:00+00:00",
+        "summary": "Una noticia inventada para los tests. No pasó nada real.",
+        "facts": [{"t": 0, "text": "Un hecho inventado con un número: 42."},
+                  {"t": 61, "text": "Otro hecho inventado."}],
+    }
+    result.update(overrides)
+    return result
+
+
+def invented_talk_result(**overrides) -> dict:
+    """A talk sheet for a 90-second invented video (invented_metadata): every timestamp within it."""
+    result = {
+        "kind": "talk",
+        "prompt": "talk-v1",
+        "written_at": "2026-12-18T16:00:00+00:00",
+        "talk_type": "essay",
+        "speakers": ["Oradora Inventada"],
+        "thesis": "Una tesis inventada en dos oraciones. Sirve solo para los tests.",
+        "sections": [
+            {"t": 0, "title": "Introducción", "short": "Un párrafo corto.", "long": "Un párrafo más largo, con más."},
+            {"t": 31, "title": "Desarrollo", "short": "Otro párrafo.", "long": "Otro párrafo, más largo."},
+        ],
+        "quality": {
+            "content": "Casi todo es contenido; el gancho dura unos segundos.",
+            "ads": [{"t": 50, "text": "Un sponsor inventado."}],
+            "needs_image": [],
+            "title_vs_content": "El título promete lo que la charla da.",
+            "transcript_problems": [],
+        },
+    }
+    result.update(overrides)
+    return result

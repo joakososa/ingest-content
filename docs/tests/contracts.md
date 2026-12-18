@@ -11,9 +11,9 @@ required, allowed values, `logicalTypeOptions`), so a change to the contract cha
 | Contract | Test | What it proves |
 | --- | --- | --- |
 | `local-store.odcs.yaml` | `test_the_contract_is_valid_odcs_v3_2_0` | The file validates against the official ODCS JSON Schema (`engine/tests/schemas/`) |
-| `local-store.odcs.yaml` | `test_an_item_folder_holds_exactly_the_files_of_the_contract` | An item folder has `item.json`, `metadata.json` and `transcript.md`, the names the contract and the code use, and nothing else |
+| `local-store.odcs.yaml` | `test_an_item_folder_holds_exactly_the_files_of_the_contract` | A pending item's folder has the files the contract requires for it (`item.json`, `metadata.json`, `transcript.md`), with the names the contract and the code use (also `result.json`), and nothing else |
 | `local-store.odcs.yaml` | `test_item_json_written_by_the_engine_matches_the_contract` | The engine's `item.json` has every field of the contract and no other, with the contract's types, values and formats; `video_id` is the folder's name; `reason` is null unless failed |
-| `local-store.odcs.yaml` | `test_an_item_added_from_a_playlist_matches_the_contract` | An item added from a playlist has the contract's files, its record matches exactly and its metadata matches |
+| `local-store.odcs.yaml` | `test_an_item_added_from_a_playlist_matches_the_contract` | An item added from a playlist holds the files its status requires, its record matches exactly and its metadata matches |
 | `local-store.odcs.yaml` | `test_every_object_of_the_contract_says_when_its_file_is_present` | Each file has a `filePresence` rule with statuses from the item's list, and a required file is always allowed |
 | `local-store.odcs.yaml` | `test_items_written_by_the_engine_hold_the_files_the_contract_allows` | Imported, added, failed-with-metadata and failed-without-metadata items each hold the files their status requires and no other, with records and metadata that match the contract |
 | `local-store.odcs.yaml` | `test_the_file_presence_check_finds_a_folder_that_breaks_it` | The check refuses a failed item with a transcript and a pending item without one |
@@ -24,3 +24,6 @@ required, allowed values, `logicalTypeOptions`), so a change to the contract cha
 | `local-store.odcs.yaml` | `test_the_engine_accepts_metadata_without_an_optional_field_of_the_contract[…]` (one per optional field) | The engine does not demand a field the contract makes optional |
 | `local-store.odcs.yaml` | `test_the_engine_accepts_metadata_with_fields_the_contract_does_not_list` | Extra metadata fields are allowed and ignored |
 | `local-store.odcs.yaml` | `test_the_engine_refuses_a_transcript_without_timestamps_as_the_contract_says` | A transcript must have at least one timestamp |
+| `local-store.odcs.yaml` (1.2.0) | `test_a_ready_item_written_by_the_engine_matches_the_contract[news, talk]` | A ready item holds the files a ready item requires, its record (with `processed_at`, `rejected_reason`) matches exactly, and so does its `result.json` |
+| `local-store.odcs.yaml` (1.2.0) | `test_the_result_schema_of_the_engine_has_the_fields_of_the_contract` | The engine's JSON Schema of results (`engine/schemas/result.schema.json`) has exactly the contract's result fields |
+| `local-store.odcs.yaml` (1.2.0) | `test_a_result_the_contract_refuses_is_refused_by_the_engine` | A result without a field the contract requires is refused by both |

@@ -98,5 +98,32 @@ File: `engine/tests/test_import_prototype.py`. Decisions: ADR-0018 (Import the p
 | --- | --- | --- |
 | ENG-08: captured content never goes into the repository | `test_ENG_08_the_engine_keeps_items_in_the_git_ignored_data_folder` | The engine's default data folder is the repo's `data/`, and git ignores every file of an item there |
 
+## Results: validating and keeping cards and sheets (ENG-04, ENG-05, ENG-06 report, ENG-07)
+
+File: `engine/tests/test_results.py`, with invented results (`invented_news_result`, `invented_talk_result` in
+`conftest.py`) for a 90-second invented video.
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| ENG-04 | `test_ENG_04_a_valid_result_is_saved_and_the_item_becomes_ready[news, talk]` | A valid card or sheet is kept as `result.json`; the item is ready, with `processed_at` and no rejection |
+| ENG-04 | `test_ENG_04_the_result_schema_is_a_valid_json_schema_and_takes_both_kinds` | `engine/schemas/result.schema.json` is a valid JSON Schema and takes an invented card and sheet |
+| ENG-04 | `test_ENG_04_the_command_saves_a_result_file` | `save_result.py` keeps a subagent's result file and says the item is ready |
+| ENG-04 | `test_ENG_04_an_item_written_before_the_result_fields_existed_takes_a_result` | Items written before contract 1.2.0 (the ones already on Joaquin's PC) take a result and gain the new fields |
+| ENG-05: incomplete → not shown, stays pending, reason kept | `test_ENG_05_an_incomplete_result_is_not_saved_and_the_item_stays_pending_with_the_reason[…]` (15 cases: missing or blank summary, no facts, fact without time, no thesis, no speakers, unknown talk type, no sections, section without long version, no quality, quality without ads, unknown kind, time as text, negative time, not an object) | Nothing is kept, the item stays pending, and its `rejected_reason` says why in Spanish |
+| ENG-05: timestamp beyond the duration | `test_ENG_05_a_news_card_with_a_timestamp_beyond_the_duration_is_not_saved` | A fact at second 91 of a 90-second video is refused, naming both numbers |
+| ENG-05 | `test_ENG_05_a_talk_sheet_with_a_timestamp_beyond_the_duration_is_not_saved[section, ad]` | A section or an ad beyond the duration is refused |
+| ENG-05 | `test_ENG_05_a_timestamp_at_the_last_second_is_within_the_duration` | The last second is within the video |
+| ENG-05 | `test_ENG_05_a_result_file_that_is_not_json_is_not_saved` | A broken file is refused with the reason and the item stays pending; the command exits 1 so the run can go on |
+| ENG-05 | `test_ENG_05_a_video_that_is_not_in_the_inbox_takes_no_result` | A result for a video not in the inbox is refused and creates nothing |
+| ENG-06 | `test_ENG_06_a_failed_item_takes_no_result` | A failed item is left as it was |
+| ENG-07: processing again replaces the card or sheet, without downloading | `test_ENG_07_processing_again_replaces_the_result_and_leaves_the_transcript_and_metadata` | The new result replaces the old one; metadata and transcript are byte-for-byte the same |
+| ENG-07 | `test_ENG_07_a_new_result_that_is_refused_keeps_the_previous_one` | A refused new result leaves the previous card and the ready status, with the reason |
+| ENG-07 | `test_ENG_07_an_accepted_result_clears_an_earlier_refusal` | Once a result is accepted, the earlier refusal is cleared |
+| ENG-06: final report | `test_ENG_06_the_report_says_how_many_were_processed_refused_and_failed_and_why` | The report says in Spanish how many are ready, refused and failed, why, and how many are pending in the inbox |
+| ENG-06 | `test_ENG_06_the_report_command_prints_the_report` | `report.py` prints the report for the items of the run |
+
+ENG-07's "keeps whether it was marked as seen" is covered with the seen state, in plan row 4: saving a result only
+writes `result.json` and the item's record.
+
 ## Not covered yet
-ENG-03 to ENG-05, ENG-06's final report of `/procesar` and ENG-07: plan rows 3d and 3e (`docs/PLAN.md`).
+ENG-03 and ENG-04's writing by the subagents: plan row 3e (`docs/PLAN.md`).
