@@ -15,10 +15,9 @@ import jsonschema
 import pytest
 import yaml
 
-from engine import store
+from engine import results, store
 from engine.import_prototype import check_folder, import_prototype
 from engine.load_playlist import load_playlist
-from engine import results
 from engine.tests.conftest import (
     FakeYouTube,
     invented_info,

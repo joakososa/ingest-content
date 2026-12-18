@@ -9,11 +9,11 @@ dependencies = [
     "yt-dlp[default]>=2026.12.12",  # includes yt-dlp-ejs, which solves YouTube's JS challenges
     "deno>=2.9.9",                  # the JS runtime yt-dlp uses by default; the wheel brings the binary
     "langdetect>=1.0.9",
+    "jsonschema>=4.26.0",
 ]
 
 [dependency-groups]
 dev = [
-    "jsonschema>=4.26.0",
     "pytest>=8",
     "pyyaml>=6.0.5",
 ]

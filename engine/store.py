@@ -11,6 +11,7 @@ An item folder holds:
 - `metadata.json`  the video's metadata (title, channel, upload date, duration, link, captions chosen)
 - `transcript.md`  the transcript with `[mm:ss]` marks, kept so the item can be processed again without
                    downloading it (ENG-07)
+- `result.json`    once ready, its news card or talk sheet (`engine/results.py`, ENG-04)
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ DEFAULT_DATA_DIR = REPO_ROOT / "data"
 ITEM_FILE = "item.json"
 METADATA_FILE = "metadata.json"
 TRANSCRIPT_FILE = "transcript.md"
+RESULT_FILE = "result.json"
 
 PENDING, READY, FAILED = "pending", "ready", "failed"
 
@@ -53,8 +55,24 @@ def has_item(data_dir: Path, video_id: str) -> bool:
     return item_dir(data_dir, video_id).exists()
 
 
+# Fields added by contract 1.2.0: items written before it lack them, and read as null.
+_ADDED_IN_1_2_0 = {"processed_at": None, "rejected_reason": None}
+
+
 def read_item(data_dir: Path, video_id: str) -> dict:
-    return json.loads((item_dir(data_dir, video_id) / ITEM_FILE).read_text(encoding="utf-8"))
+    item = json.loads((item_dir(data_dir, video_id) / ITEM_FILE).read_text(encoding="utf-8"))
+    return {**item, **{k: v for k, v in _ADDED_IN_1_2_0.items() if k not in item}}
+
+
+def update_item(data_dir: Path, video_id: str, **changes) -> dict:
+    """Changes fields of the item's record (only fields it already has) and writes it whole."""
+    item = read_item(data_dir, video_id)
+    unknown = set(changes) - set(item)
+    if unknown:
+        raise KeyError(f"not fields of {ITEM_FILE}: {sorted(unknown)}")
+    item.update(changes)
+    write_json(item_dir(data_dir, video_id) / ITEM_FILE, item)
+    return item
 
 
 def write_json(path: Path, value: object) -> None:
@@ -121,6 +139,7 @@ def create_item(data_dir: Path, video_id: str, *, status: str, origin: str, adde
                 (work / name).write_text(content, encoding="utf-8", newline="\n")
         write_json(work / ITEM_FILE, {
             "video_id": video_id, "status": status, "added_at": added_at, "origin": origin, "reason": reason,
+            "processed_at": None, "rejected_reason": None,
         })
         _move_into_place(work, item_dir(data_dir, video_id))
     except BaseException:

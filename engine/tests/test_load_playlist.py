@@ -126,7 +126,7 @@ def test_ENG_01_an_added_video_is_a_pending_item_with_the_metadata_and_transcrip
     # Then it is a pending item from the playlist, added now
     item = store.read_item(data_dir, IDS[0])
     assert item == {"video_id": IDS[0], "status": "pending", "added_at": "2026-12-18T15:00:00+00:00",
-                    "origin": "playlist", "reason": None}
+                    "origin": "playlist", "reason": None, "processed_at": None, "rejected_reason": None}
     # with the video's data from YouTube (never from a model) and when it was downloaded
     folder = store.item_dir(data_dir, IDS[0])
     meta = json.loads((folder / store.METADATA_FILE).read_text(encoding="utf-8"))

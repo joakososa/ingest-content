@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/joakososa/ingest-content/engine/schemas/result.schema.json",
+  "title": "Result of a processed item: a news card (VIEW-02) or a talk sheet (VIEW-03)",
+  "description": "Written by a subagent, checked by engine/results.py before it is kept as result.json (ENG-05). Contract: docs/contracts/local-store.odcs.yaml, object result. Timestamps `t` are whole seconds from the start of the video; the engine also checks they are within its duration.",
+  "type": "object",
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "second": {"type": "integer", "minimum": 0},
+    "moment": {
+      "type": "object",
+      "required": ["t", "text"],
+      "properties": {"t": {"$ref": "#/$defs/second"}, "text": {"$ref": "#/$defs/text"}},
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "kind": {"enum": ["news", "talk"]},
+    "prompt": {"$ref": "#/$defs/text"},
+    "written_at": {"type": "string", "format": "date-time"},
+    "summary": {"$ref": "#/$defs/text"},
+    "facts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/moment"}},
+    "talk_type": {"enum": ["conference", "interview", "essay"]},
+    "speakers": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}},
+    "thesis": {"$ref": "#/$defs/text"},
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["t", "title", "short", "long"],
+        "properties": {
+          "t": {"$ref": "#/$defs/second"},
+          "title": {"$ref": "#/$defs/text"},
+          "short": {"$ref": "#/$defs/text"},
+          "long": {"$ref": "#/$defs/text"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "quality": {
+      "type": "object",
+      "required": ["content", "ads", "needs_image", "title_vs_content", "transcript_problems"],
+      "properties": {
+        "content": {"$ref": "#/$defs/text"},
+        "ads": {"type": "array", "items": {"$ref": "#/$defs/moment"}},
+        "needs_image": {"type": "array", "items": {"$ref": "#/$defs/moment"}},
+        "title_vs_content": {"$ref": "#/$defs/text"},
+        "transcript_problems": {"type": "array", "items": {"$ref": "#/$defs/text"}}
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["kind", "prompt", "written_at"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "news"}}, "required": ["kind"]},
+      "then": {
+        "required": ["summary", "facts"],
+        "not": {"anyOf": [{"required": ["talk_type"]}, {"required": ["speakers"]}, {"required": ["thesis"]},
+                          {"required": ["sections"]}, {"required": ["quality"]}]}
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "talk"}}, "required": ["kind"]},
+      "then": {
+        "required": ["talk_type", "speakers", "thesis", "sections", "quality"],
+        "not": {"anyOf": [{"required": ["summary"]}, {"required": ["facts"]}]}
+      }
+    }
+  ]
+}

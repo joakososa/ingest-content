@@ -14,9 +14,15 @@ import jsonschema
 import pytest
 
 from engine import results, store
-from engine.report import format_report, main as report_main
+from engine.report import format_report
+from engine.report import main as report_main
 from engine.save_result import main as save_main
-from engine.tests.conftest import INVENTED_TRANSCRIPT, invented_metadata, invented_news_result, invented_talk_result
+from engine.tests.conftest import (
+    INVENTED_TRANSCRIPT,
+    invented_metadata,
+    invented_news_result,
+    invented_talk_result,
+)
 
 VIDEO = "abcDEF12345"
 NOW = "2026-12-18T16:30:00+00:00"
@@ -258,6 +264,22 @@ def test_ENG_06_a_failed_item_takes_no_result(data_dir):
     assert "falló" in outcome.reason
     assert store.read_item(data_dir, VIDEO) == before
     assert not result_file(data_dir).exists()
+
+
+def test_ENG_04_an_item_written_before_the_result_fields_existed_takes_a_result(data_dir):
+    # Given a pending item whose record was written before contract 1.2.0 (no processed_at, no rejected_reason)
+    folder = pending_item(data_dir)
+    record = json.loads((folder / store.ITEM_FILE).read_text(encoding="utf-8"))
+    del record["processed_at"], record["rejected_reason"]
+    (folder / store.ITEM_FILE).write_text(json.dumps(record), encoding="utf-8")
+
+    # When a valid result is saved for it
+    outcome = save(data_dir, invented_news_result())
+
+    # Then it becomes ready and its record gains both fields
+    assert outcome.accepted
+    written = json.loads((folder / store.ITEM_FILE).read_text(encoding="utf-8"))
+    assert written["status"] == store.READY and written["processed_at"] == NOW and written["rejected_reason"] is None
 
 
 def test_ENG_05_a_video_that_is_not_in_the_inbox_takes_no_result(data_dir):
