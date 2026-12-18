@@ -106,7 +106,7 @@ def snapshot(folder: Path) -> dict[str, bytes]:
     return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
 
 
-# --- A fake YouTube for the engine's download steps (no network) -------------------------------------------------------
+# --- A fake YouTube for the engine's download steps (no network) ------------------------------------------------------
 
 def invented_json3(lines: list[tuple[float, str]]) -> str:
     """Captions in YouTube's json3 shape: one event per (second, text)."""
