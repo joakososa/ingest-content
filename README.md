@@ -31,7 +31,7 @@ Working rules: [AGENTS.md](AGENTS.md). Plan: [docs/PLAN.md](docs/PLAN.md). Archi
 [docs/architecture.md](docs/architecture.md). ADRs: [docs/decisions/](docs/decisions/README.md). Specs:
 [docs/specs/](docs/specs/). API contract: [docs/api.md](docs/api.md). Schema: [docs/db-schema.md](docs/db-schema.md).
 
-## Local MVP: engine (Python)
+## Local MVP: engine and viewer (Python)
 
 The MVP of `ingest-content` runs on Joaquin's PC (ADR-0015, ADR-0016); the rest of this README is still `ping`'s
 until the cloud stage. It needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12+ and the dependencies
@@ -43,6 +43,7 @@ uv run engine/import_prototype.py <prototype folder>   # once: import Ingest-AI'
 uv run engine/load_playlist.py <playlist link> <N>     # add the next N videos of the playlist (last first)
 uv run engine/save_result.py <video_id> <result file>   # keep a card or sheet if it passes validation
 uv run engine/report.py <video_id> …                    # final report of a processing run
+uv run viewer/serve.py                                  # local viewer at http://127.0.0.1:8765 (--port to change it)
 ```
 
 | Path | What |
@@ -55,6 +56,8 @@ uv run engine/report.py <video_id> …                    # final report of a pr
 | `engine/results.py`, `engine/schemas/result.schema.json` | Validates a news card or talk sheet (shape, timestamps within the duration) and keeps it as `result.json` (ENG-04, ENG-05, ENG-07) |
 | `engine/save_result.py`, `engine/report.py` | Commands to keep a result and to report a processing run (ENG-06) |
 | `engine/tests/` | pytest tests, including the contract test of the item store |
+| `viewer/serve.py`, `viewer/static/` | Local viewer (VIEW-01 to VIEW-06, ADR-0017): a standard-library server on 127.0.0.1 and a plain HTML/JS page; keeps the seen state in `data/seen.json` |
+| `viewer/tests/`, `e2e/viewer.spec.ts` | pytest tests of its API and contract, and Playwright tests of the page (`e2e/start-viewer.py` serves invented items) |
 | `docs/contracts/local-store.odcs.yaml` | Contract of the item store (ODCS): the files of each item and their rules |
 
 ## Development
@@ -62,7 +65,7 @@ uv run engine/report.py <video_id> …                    # final report of a pr
 ```sh
 npm ci
 npm run check        # typecheck + tests (required before every PR)
-npm run test:e2e     # browser tests of the PWA (Playwright; PW_CHROME_PATH=<chrome> to use an installed Chrome)
+npm run test:e2e     # browser tests of the PWA and the local viewer (Playwright, needs uv; PW_CHROME_PATH=<chrome> to use an installed Chrome)
 npm run types        # regenerate worker-configuration.d.ts after changing wrangler.jsonc
 npm run dev          # local server
 ```
