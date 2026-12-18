@@ -3,7 +3,7 @@
 - Status: Agreed with Joaquin (2026-12-13)
 - Decisions: ADR-0015 (Local MVP before the cloud app), ADR-0016 (Engine: Claude Code on Joaquin's PC with Python
   scripts), ADR-0018 (Import the prototype's transcripts)
-- ENG-09 added 2026-12-14
+- ENG-09 added 2026-12-14; ENG-10 added 2026-12-18 (after the first real run)
 - Tests: recorded in `docs/tests/engine.md` (with the code)
 
 The engine turns the videos Joaquin adds into news cards and talk sheets, which he reads in the viewer
@@ -23,6 +23,7 @@ its news card or talk sheet) or **failed** (it could not be processed; the reaso
 | ENG-07 | Processing an item again replaces its card or sheet, keeps whether it was marked as seen, and does not download the video's transcript again. |
 | ENG-08 | The captured content (transcripts, metadata, cards and sheets, seen state) stays only on Joaquin's PC: none of it goes into the repository. |
 | ENG-09 | Videos whose transcript Joaquin already has from the prototype (Ingest-AI) can be imported: they become pending items with that transcript and metadata, without asking YouTube. Importing a video that is already in the inbox changes nothing. When a playlist is loaded (ENG-01), imported videos count as already added. |
+| ENG-10 | When YouTube does not say a video's original language, the subtitles uploaded by its creator are used: if they are in a single language, that one; if in several, the one the title is written in, else English, else the first. Only when the creator uploaded no subtitles does the video fail (ENG-06). An automatic translation is never used. |
 
 ## Not in the MVP
 - Other sources: single links, Reddit (post and comments), LinkedIn (pasted text), YouTube channel or subreddit

@@ -1,4 +1,4 @@
-"""ENG-02 (each video is processed from what is said in its original language, never from an automatic translation,
+"""ENG-02 and ENG-10 (creator subtitles when YouTube does not say the language). ENG-02 (each video is processed from what is said in its original language, never from an automatic translation,
 even with dubbed audio): choosing the caption track and building the transcript, as ADR-0016 (Engine: Claude Code on
 Joaquin's PC with Python scripts) keeps them from the prototype.
 
@@ -58,7 +58,7 @@ def no_language_signal(manual: tuple[str, ...], **overrides) -> dict:
                          **overrides)
 
 
-def test_ENG_02_with_no_other_signal_a_single_track_by_the_creator_gives_the_language():
+def test_ENG_10_with_no_other_signal_a_single_track_by_the_creator_gives_the_language():
     # Given a video where YouTube does not say its language, with a single subtitle track uploaded by the creator
     info = no_language_signal(manual=("en-US",))
 
@@ -72,7 +72,7 @@ def test_ENG_02_with_no_other_signal_a_single_track_by_the_creator_gives_the_lan
     assert track is not None and track[:2] == ("manual", "en-US")
 
 
-def test_ENG_02_with_tracks_by_the_creator_in_several_languages_the_one_in_the_language_of_the_title_is_used():
+def test_ENG_10_with_tracks_by_the_creator_in_several_languages_the_one_in_the_language_of_the_title_is_used():
     # Given a video where YouTube does not say its language, with creator subtitles in English and Spanish,
     # and a title and description written in Spanish
     info = no_language_signal(manual=("en", "es"), title="Una charla inventada sobre cómo se cocina el pan casero",
@@ -89,7 +89,7 @@ def test_ENG_02_with_tracks_by_the_creator_in_several_languages_the_one_in_the_l
     assert track is not None and track[:2] == ("manual", "es")
 
 
-def test_ENG_02_with_tracks_by_the_creator_in_several_languages_none_like_the_title_english_is_used():
+def test_ENG_10_with_tracks_by_the_creator_in_several_languages_none_like_the_title_english_is_used():
     # Given creator subtitles in Spanish and English, and a title and description in German
     info = no_language_signal(manual=("es", "en"), title="Ein erfundener Vortrag über das Backen von Brot",
                               description="In diesem erfundenen Video erklären wir Schritt für Schritt, wie man "
@@ -102,7 +102,7 @@ def test_ENG_02_with_tracks_by_the_creator_in_several_languages_none_like_the_ti
     assert language == "en"
 
 
-def test_ENG_02_with_tracks_by_the_creator_in_several_languages_none_like_the_title_nor_english_the_first_is_used():
+def test_ENG_10_with_tracks_by_the_creator_in_several_languages_none_like_the_title_nor_english_the_first_is_used():
     # Given creator subtitles in French and Spanish, and a title and description in German
     info = no_language_signal(manual=("fr", "es"), title="Ein erfundener Vortrag über das Backen von Brot",
                               description="In diesem erfundenen Video erklären wir Schritt für Schritt, wie man "
@@ -115,7 +115,7 @@ def test_ENG_02_with_tracks_by_the_creator_in_several_languages_none_like_the_ti
     assert language == "es"
 
 
-def test_ENG_02_with_no_signal_and_no_tracks_by_the_creator_the_language_stays_unknown():
+def test_ENG_10_with_no_signal_and_no_tracks_by_the_creator_the_language_stays_unknown():
     # Given a video where YouTube says nothing about the language and the creator uploaded no subtitles
     info = no_language_signal(manual=())
 
@@ -126,7 +126,7 @@ def test_ENG_02_with_no_signal_and_no_tracks_by_the_creator_the_language_stays_u
     assert language is None
 
 
-def test_ENG_02_the_language_field_comes_before_a_single_track_by_the_creator():
+def test_ENG_10_the_language_field_comes_before_a_single_track_by_the_creator():
     # Given a video whose `language` field says Spanish, with a single subtitle track uploaded by the creator in English
     info = invented_info(VIDEO, original="es", manual=("en",), auto_orig=False, mark_original_audio=False,
                          info_language="es")
