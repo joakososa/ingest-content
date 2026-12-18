@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -121,7 +122,32 @@ def create_item(data_dir: Path, video_id: str, *, status: str, origin: str, adde
         write_json(work / ITEM_FILE, {
             "video_id": video_id, "status": status, "added_at": added_at, "origin": origin, "reason": reason,
         })
-        work.rename(item_dir(data_dir, video_id))
+        _move_into_place(work, item_dir(data_dir, video_id))
     except BaseException:
         shutil.rmtree(work, ignore_errors=True)
         raise
+
+
+# On Windows a folder that was just written can be held for a moment (antivirus, search indexer), and moving it
+# fails with "Access denied" (WinError 5). Moving it is tried a few times, with a short pause, before giving up.
+_MOVE_TRIES = 5
+_MOVE_PAUSE_SECONDS = 0.5
+
+
+def _rename(src: Path, dst: Path) -> None:
+    src.rename(dst)
+
+
+def _pause(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def _move_into_place(work: Path, target: Path) -> None:
+    for attempt in range(1, _MOVE_TRIES + 1):
+        try:
+            _rename(work, target)
+            return
+        except PermissionError:
+            if attempt == _MOVE_TRIES:
+                raise
+            _pause(_MOVE_PAUSE_SECONDS)

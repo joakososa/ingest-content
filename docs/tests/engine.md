@@ -30,6 +30,15 @@ every request. The real client (`engine/youtube.py`) is checked by Joaquin's run
 | ENG-06 | `test_ENG_06_a_playlist_that_cannot_be_listed_adds_nothing` | A playlist YouTube refuses gives a message and leaves the inbox untouched |
 | ENG-01 | `test_ENG_01_the_number_of_videos_must_be_a_positive_whole_number[…]` (0, -2, "tres") | A bad N is refused before asking YouTube |
 | ENG-06: final report | `test_ENG_06_the_command_reports_how_many_were_added_and_failed_and_why` | The command says in Spanish how many were added and failed, why, and how many are left |
+| ENG-06: a video the disk refuses to save | `test_ENG_06_a_video_that_cannot_be_saved_is_reported_and_the_run_goes_on` | The run goes on; the video is reported as failed with the reason in Spanish, is left out of the inbox and the next run adds it |
+
+File: `engine/tests/test_store.py` (the item store, with the folder move replaced; found on Joaquin's PC on
+2026-12-18: Windows held a just-written folder and the run stopped with `WinError 5`).
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| ENG-06 | `test_ENG_06_a_new_item_folder_held_for_a_moment_is_moved_into_place_on_a_later_try` | A folder the system holds for a moment is moved on a later try, after a short pause |
+| ENG-06 | `test_ENG_06_a_new_item_folder_that_stays_held_raises_and_leaves_nothing` | After a few tries it gives up with the system's error and leaves no item and no half-written folder |
 
 File: `engine/tests/test_youtube.py` (the yt-dlp client, with yt-dlp's calls replaced; no network).
 
