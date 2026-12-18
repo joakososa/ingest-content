@@ -7,6 +7,57 @@ metadata, and no network.
 Downloading from YouTube and the subagents' writing are not run in CI (ADR-0016, Engine: Claude Code on Joaquin's PC
 with Python scripts); they are checked by Joaquin's runs on his PC.
 
+## Loading a playlist (ENG-01, ENG-06, ENG-09)
+
+File: `engine/tests/test_load_playlist.py`, against a fake YouTube (`FakeYouTube` in `conftest.py`) that records
+every request. The real client (`engine/youtube.py`) is checked by Joaquin's runs.
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| ENG-01: the next N, from the last video toward the first | `test_ENG_01_adds_the_next_N_videos_from_the_last_of_the_playlist_toward_the_first` | Three of seven are added, last first; no other video is asked for |
+| ENG-01: running it again continues where it left off | `test_ENG_01_running_it_again_continues_where_it_left_off` | The next run adds the next three and does not ask again for the ones added |
+| ENG-01 | `test_ENG_01_when_fewer_than_N_are_left_it_adds_those_and_says_none_remain` | With fewer left than N it adds those; then nothing is left |
+| ENG-01 | `test_ENG_01_new_videos_at_the_end_of_the_playlist_are_added_first` | Videos added to the playlist later are the next ones taken |
+| ENG-09: imported videos count as already added | `test_ENG_09_videos_imported_from_the_prototype_count_as_already_added` | Imported videos are skipped without asking YouTube and left as they were |
+| ENG-01 (ADR-0016: data from the metadata, never from a model) | `test_ENG_01_an_added_video_is_a_pending_item_with_the_metadata_and_transcript_from_youtube` | The item is pending, from the playlist, added now, with YouTube's metadata and a transcript with timestamps |
+| ENG-02 | `test_ENG_02_the_transcript_comes_from_the_captions_of_the_original_audio` | For a dubbed video only the original captions are downloaded, and the metadata says which |
+| ENG-06: no subtitles → failed with the reason, the run goes on | `test_ENG_06_a_video_without_captions_in_its_language_fails_with_the_reason_and_the_run_goes_on` | The video fails with the reason and keeps its metadata; the others are added |
+| ENG-06: private, deleted, blocked → failed with the reason | `test_ENG_06_a_video_youtube_refuses_fails_with_the_reason_in_plain_words[…]` (7 cases: private, deleted, unavailable, bot check, HTTP 429, members only, age restricted) | Each becomes failed with its reason in Spanish, holding only its record; the next video is added |
+| ENG-06 | `test_ENG_06_an_unknown_error_still_fails_the_video_with_what_youtube_said` | An unknown error fails the video with the first line of the message |
+| ENG-06 | `test_ENG_06_a_video_with_incomplete_data_from_youtube_fails_and_keeps_no_metadata` | A video without a duration fails; its incomplete metadata is not kept |
+| ENG-06 + ENG-01 | `test_ENG_06_a_failed_video_counts_as_added_and_is_not_asked_for_again` | A failed video is not asked for again; the run goes on to the next |
+| ADR-0016: waits between videos | `test_ADR_0016_it_waits_a_few_seconds_between_videos` | It waits the given seconds between videos, not before the first |
+| ENG-06 | `test_ENG_06_a_playlist_that_cannot_be_listed_adds_nothing` | A playlist YouTube refuses gives a message and leaves the inbox untouched |
+| ENG-01 | `test_ENG_01_the_number_of_videos_must_be_a_positive_whole_number[…]` (0, -2, "tres") | A bad N is refused before asking YouTube |
+| ENG-06: final report | `test_ENG_06_the_command_reports_how_many_were_added_and_failed_and_why` | The command says in Spanish how many were added and failed, why, and how many are left |
+
+File: `engine/tests/test_youtube.py` (the yt-dlp client, with yt-dlp's calls replaced; no network).
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| ENG-06 | `test_ENG_06_a_yt_dlp_error_reading_a_video_becomes_a_youtube_error` | A yt-dlp error becomes a `YouTubeError`, so the video fails instead of stopping the run |
+| ENG-01 | `test_ENG_01_a_link_that_is_not_a_playlist_is_refused` | A link to a single video is not taken as a playlist |
+| ENG-01 | `test_ENG_01_a_playlist_lists_its_videos_in_order_without_repeats` | The playlist's videos come in its order, once each, skipping hidden entries |
+
+## Original language (ENG-02)
+
+File: `engine/tests/test_captions.py` (yt-dlp-shaped info, invented).
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| ENG-02: even with dubbed audio | `test_ENG_02_the_original_language_is_the_audio_track_youtube_marks_as_original` | The original language comes from the audio track marked as original, not from YouTube's `language` field |
+| ENG-02 | `test_ENG_02_without_a_marked_audio_track_the_only_original_captions_give_the_language` | Second source: the only `<lang>-orig` captions |
+| ENG-02 | `test_ENG_02_as_a_last_resort_the_language_field_of_youtube_is_used` | Last source: YouTube's `language` field |
+| ENG-02: dubbed audio | `test_ENG_02_a_dubbed_video_uses_the_captions_of_its_original_audio` | A dubbed video uses the captions of its original audio, not the translation |
+| ENG-02 | `test_ENG_02_captions_by_the_creator_in_the_original_language_come_first` | The creator's captions in the original language are preferred |
+| ENG-02 | `test_ENG_02_captions_by_the_creator_with_a_region_are_in_the_original_language` | `en-US` counts as English |
+| ENG-02 | `test_ENG_02_never_uses_captions_in_another_language_even_if_the_creator_uploaded_them` | Creator captions in another language are a translation: not used |
+| ENG-02: never an automatic translation | `test_ENG_02_never_uses_an_automatic_translation` | With only automatic translations there is no track (the video fails, ENG-06) |
+| ENG-02 | `test_ENG_02_with_an_unknown_original_language_no_track_is_chosen` | Without a known original language nothing is guessed |
+| Transcript format (contract `local-store.odcs.yaml`) | `test_the_captions_become_paragraphs_of_about_30_seconds_with_their_timestamp` | Paragraphs of ~30 s with `[mm:ss]` or `[h:mm:ss]`; empty events dropped |
+| Transcript format | `test_chapters_become_headings_with_their_timestamp` | Chapters become `## [mm:ss] <title>` |
+| Transcript format | `test_the_transcript_file_has_the_video_header_and_follows_the_contract` | The file has the header and `---`, and the store accepts it |
+
 ## Import from the prototype (ENG-09)
 
 File: `engine/tests/test_import_prototype.py`. Decisions: ADR-0018 (Import the prototype's transcripts).
@@ -33,4 +84,4 @@ File: `engine/tests/test_import_prototype.py`. Decisions: ADR-0018 (Import the p
 | ENG-08: captured content never goes into the repository | `test_ENG_08_the_engine_keeps_items_in_the_git_ignored_data_folder` | The engine's default data folder is the repo's `data/`, and git ignores every file of an item there |
 
 ## Not covered yet
-ENG-01 to ENG-07: plan rows 3c to 3e (`docs/PLAN.md`).
+ENG-03 to ENG-05, ENG-06's final report of `/procesar` and ENG-07: plan rows 3d and 3e (`docs/PLAN.md`).

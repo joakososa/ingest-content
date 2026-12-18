@@ -6,7 +6,7 @@ apiVersion: v3.2.0
 kind: DataContract
 id: ingest-content-local-store
 name: local-store
-version: 1.0.0
+version: 1.1.0
 status: active
 description:
   purpose: >-
@@ -14,11 +14,14 @@ description:
     its transcript. Written by the engine (`engine/`), read by the engine and the local viewer (`viewer/`).
   usage: >-
     Lives in the repo's `data/` folder, which git ignores: captured content never enters the repository (ENG-08).
-    One folder per item, `data/items/<video_id>/`, named with the video id. Files are UTF-8; JSON files are
-    written whole through a temporary file, so a reader never sees half a file. An item folder is built aside and
-    moved into place at the end, so a folder in `data/items/` is always complete; names starting with "." are
-    work in progress and are skipped by readers. Names in English (ADR-0010); text meant for Joaquin (reasons) in
-    Spanish.
+    One folder per item, `data/items/<video_id>/`, named with the video id. Which files a folder holds depends
+    on the item's status: a pending or ready item has all three; a failed item has its record, plus
+    `metadata.json` when YouTube gave the video's data (e.g. it failed for lack of captions in its original
+    language), and never `transcript.md`; each object below says so in `filePresence`. Files are UTF-8; JSON
+    files are written whole through a temporary file, so a reader never sees half a file. An item folder is built
+    aside and moved into place at the end, so a folder in `data/items/` is always complete; names starting with
+    "." are work in progress and are skipped by readers. Names in English (ADR-0010); text meant for Joaquin
+    (reasons) in Spanish.
   limitations: >-
     Only on Joaquin's PC. Items are never deleted by the engine or the viewer (ADR-0006, Soft delete and audit
     log, applies in spirit: nothing is removed). Not shared between processes running at the same time.
@@ -34,6 +37,12 @@ schema:
     physicalName: item.json
     physicalType: file
     logicalType: object
+    customProperties:
+      - property: filePresence
+        value:
+          requiredWhen: [pending, ready, failed]
+          allowedWhen: [pending, ready, failed]
+        description: The item statuses in which this file must be present, and in which it may be.
     description: >-
       The item's record, one JSON object per item. The folder name and `video_id` are the same.
     properties:
@@ -83,6 +92,12 @@ schema:
     physicalName: metadata.json
     physicalType: file
     logicalType: object
+    customProperties:
+      - property: filePresence
+        value:
+          requiredWhen: [pending, ready]
+          allowedWhen: [pending, ready, failed]
+        description: The item statuses in which this file must be present, and in which it may be.
     description: >-
       The video's metadata, as downloaded from YouTube (the prototype's `fetch_transcript.py` shape, kept by the
       engine). Title, channel, dates, duration and links of cards and sheets come from here, never from the model
@@ -169,6 +184,12 @@ schema:
     physicalName: transcript.md
     physicalType: file
     logicalType: object
+    customProperties:
+      - property: filePresence
+        value:
+          requiredWhen: [pending, ready]
+          allowedWhen: [pending, ready]
+        description: The item statuses in which this file must be present, and in which it may be.
     description: >-
       The transcript in the video's original language (ENG-02), Markdown: a header with the video's data, a `---`
       line, then the text in paragraphs of about 30 seconds, each starting with its timestamp `[mm:ss]` (or

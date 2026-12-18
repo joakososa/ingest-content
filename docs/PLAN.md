@@ -13,7 +13,7 @@ are processed and that the summaries are useful before building the cloud app.
 | 2b | ENG-09 (import the prototype's transcripts) and ADR-0018 | Done (2026-12-14, #3) |
 | 3a | MVP engine, base: `engine/` with `uv` and pytest in CI, the local item store, import from the prototype (ENG-09, ENG-08) | Done (2026-12-15, #4) |
 | 3b | Contract of the local item store (`docs/contracts/local-store.odcs.yaml`, ODCS) with its contract test | Done (2026-12-18, #5) |
-| 3c | MVP engine: load a playlist and keep its progress, download transcripts and metadata with `yt-dlp` (ENG-01, ENG-02, ENG-06 failures) | Next |
+| 3c | MVP engine: load a playlist and keep its progress, download transcripts and metadata with `yt-dlp` (ENG-01, ENG-02, ENG-06 failures) | In review |
 | 3d | MVP engine: result schemas and validator, statuses, processing again, final report (ENG-04 shape, ENG-05, ENG-06 report, ENG-07); the result file added to the contract | After 3c |
 | 3e | MVP engine: prompts for news and talks, `/procesar` command (ENG-03, ENG-04) | After 3d |
 | 4 | MVP local viewer: News and Talks tabs, mark as seen, pending and failed; the seen state added to the contract | After 3e |

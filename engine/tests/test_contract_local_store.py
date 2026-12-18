@@ -17,7 +17,9 @@ import yaml
 
 from engine import store
 from engine.import_prototype import check_folder, import_prototype
-from engine.tests.conftest import invented_metadata
+from engine.load_playlist import load_playlist
+from engine.tests.conftest import FakeYouTube, invented_info, invented_metadata
+from engine.youtube import YouTubeError
 
 REPO = Path(__file__).resolve().parents[2]
 CONTRACT_FILE = REPO / "docs" / "contracts" / "local-store.odcs.yaml"
@@ -64,6 +66,23 @@ def as_json_schema(name: str, *, exact: bool) -> dict:
 def contract_errors(name: str, value: object, *, exact: bool) -> list[str]:
     validator = jsonschema.Draft202012Validator(as_json_schema(name, exact=exact), format_checker=_FORMATS)
     return [f"{list(e.absolute_path)}: {e.message}" for e in validator.iter_errors(value)]
+
+
+def file_presence_errors(folder: Path) -> list[str]:
+    """Checks an item folder against each object's `filePresence` for the item's status."""
+    status = json.loads((folder / store.ITEM_FILE).read_text(encoding="utf-8"))["status"]
+    present = {p.name for p in folder.iterdir()}
+    errors = []
+    for obj in contract()["schema"]:
+        rule = next(c["value"] for c in obj["customProperties"] if c["property"] == "filePresence")
+        name = obj["physicalName"]
+        if status in rule["requiredWhen"] and name not in present:
+            errors.append(f"{name} missing for a {status} item")
+        if name in present and status not in rule["allowedWhen"]:
+            errors.append(f"{name} not allowed for a {status} item")
+    known = {o["physicalName"] for o in contract()["schema"]}
+    errors += [f"{name} is not in the contract" for name in sorted(present - known)]
+    return errors
 
 
 def metadata_properties(required: bool) -> list[dict]:
@@ -124,6 +143,78 @@ def test_item_json_written_by_the_engine_matches_the_contract(prototype, data_di
     # and its key is the folder's name, and `reason` is null because it did not fail
     assert item["video_id"] == store.item_dir(data_dir, VIDEO).name
     assert (item["reason"] is None) == (item["status"] != "failed")
+
+
+def test_an_item_added_from_a_playlist_matches_the_contract(data_dir):
+    # Given a video added from a playlist
+    load_playlist("https://www.youtube.com/playlist?list=PL_inventada", 1, data_dir, FakeYouTube(video_ids=[VIDEO]),
+                  sleep=lambda s: None)
+    folder = store.item_dir(data_dir, VIDEO)
+
+    # When its files are read
+    item = store.read_item(data_dir, VIDEO)
+    meta = json.loads((folder / store.METADATA_FILE).read_text(encoding="utf-8"))
+
+    # Then it has the contract's files, its record matches the contract exactly and its metadata matches it too
+    assert sorted(p.name for p in folder.iterdir()) == sorted(o["physicalName"] for o in contract()["schema"])
+    assert contract_errors("item", item, exact=True) == []
+    assert item["origin"] == "playlist"
+    assert contract_errors("metadata", meta, exact=False) == []
+
+
+def test_every_object_of_the_contract_says_when_its_file_is_present():
+    # Given the contract's objects
+    # When their file-presence rules are read
+    rules = {o["physicalName"]: next(c["value"] for c in o["customProperties"] if c["property"] == "filePresence")
+             for o in contract()["schema"]}
+
+    # Then each names statuses from the item's list, and a required file is always allowed
+    status = next(p for p in schema_object("item")["properties"] if p["name"] == "status")
+    statuses = {e["value"] for e in status["enum"]}
+    for name, rule in rules.items():
+        assert set(rule["requiredWhen"]) <= set(rule["allowedWhen"]) <= statuses, name
+
+
+def test_items_written_by_the_engine_hold_the_files_the_contract_allows(prototype, data_dir):
+    # Given items written by the engine in every way it can: imported, added, failed with metadata, failed without
+    prototype.add_video(VIDEO)
+    import_prototype(prototype.root, data_dir)
+    added, no_captions, private = "added000001", "nocaptions1", "private0001"
+    youtube = FakeYouTube(video_ids=[private, no_captions, added], infos={
+        no_captions: invented_info(no_captions, auto_orig=False, translations=("es",)),
+        private: YouTubeError("ERROR: [youtube] x: Private video")})
+    load_playlist("https://www.youtube.com/playlist?list=PL_inventada", 3, data_dir, youtube, sleep=lambda s: None)
+
+    # When each folder is checked against the contract's file-presence rules, its record and its metadata
+    for video_id in (VIDEO, added, no_captions, private):
+        folder = store.item_dir(data_dir, video_id)
+        item = store.read_item(data_dir, video_id)
+
+        # Then every folder holds the files its status requires and no other, and what it holds matches the contract
+        assert file_presence_errors(folder) == [], video_id
+        assert contract_errors("item", item, exact=True) == [], video_id
+        assert (item["reason"] is None) == (item["status"] != "failed"), video_id
+        if (folder / store.METADATA_FILE).exists():
+            meta = json.loads((folder / store.METADATA_FILE).read_text(encoding="utf-8"))
+            assert contract_errors("metadata", meta, exact=False) == [], video_id
+    # and both kinds of failed items were covered
+    assert (store.item_dir(data_dir, no_captions) / store.METADATA_FILE).exists()
+    assert not (store.item_dir(data_dir, private) / store.METADATA_FILE).exists()
+
+
+def test_the_file_presence_check_finds_a_folder_that_breaks_it(tmp_path):
+    # Given a failed item that has a transcript, and a pending item without one
+    failed, pending = tmp_path / "failed", tmp_path / "pending"
+    for folder, status, files in ((failed, "failed", ["transcript.md"]), (pending, "pending", ["metadata.json"])):
+        folder.mkdir()
+        (folder / "item.json").write_text(json.dumps({"status": status}), encoding="utf-8")
+        for name in files:
+            (folder / name).write_text("x", encoding="utf-8")
+
+    # When they are checked
+    # Then both are refused (so the test above would catch an engine that wrote them)
+    assert file_presence_errors(failed) == ["transcript.md not allowed for a failed item"]
+    assert file_presence_errors(pending) == ["transcript.md missing for a pending item"]
 
 
 @pytest.mark.parametrize("field,value", [
