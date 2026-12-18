@@ -29,6 +29,8 @@ def detect_original_language(info: dict) -> tuple[str | None, str]:
     1. the audio track yt-dlp marks as original (language_preference = 10)
     2. if YouTube made automatic captions for a single audio track ("xx-orig"), that language
     3. info["language"]
+    4. if the creator uploaded subtitles in a single language, that language: a creator who uploads one track writes
+       it in the language of the video (Joaquin, 2026-12-18: found on the first real run, where such a video failed)
     """
     for f in info.get("formats") or []:
         if f.get("acodec") not in (None, "none") and f.get("language") \
@@ -39,7 +41,14 @@ def detect_original_language(info: dict) -> tuple[str | None, str]:
     if len(orig_keys) == 1:
         return base_lang(orig_keys[0][: -len("-orig")]), "única pista de subtítulos automáticos original"
 
-    return base_lang(info.get("language")), "campo language de YouTube (poco confiable)"
+    if info.get("language"):
+        return base_lang(info["language"]), "campo language de YouTube (poco confiable)"
+
+    creator = {base_lang(k) for k in (info.get("subtitles") or {}) if k != "live_chat"}
+    if len(creator) == 1:
+        return creator.pop(), "única pista de subtítulos subida por el creador"
+
+    return None, "YouTube no dice el idioma del video"
 
 
 def pick_caption_track(info: dict, original: str | None) -> tuple[str, str, str] | None:

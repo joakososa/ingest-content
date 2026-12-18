@@ -56,7 +56,10 @@ File: `engine/tests/test_captions.py` (yt-dlp-shaped info, invented).
 | --- | --- | --- |
 | ENG-02: even with dubbed audio | `test_ENG_02_the_original_language_is_the_audio_track_youtube_marks_as_original` | The original language comes from the audio track marked as original, not from YouTube's `language` field |
 | ENG-02 | `test_ENG_02_without_a_marked_audio_track_the_only_original_captions_give_the_language` | Second source: the only `<lang>-orig` captions |
-| ENG-02 | `test_ENG_02_as_a_last_resort_the_language_field_of_youtube_is_used` | Last source: YouTube's `language` field |
+| ENG-02 | `test_ENG_02_as_a_last_resort_the_language_field_of_youtube_is_used` | Third source: YouTube's `language` field |
+| ENG-02 | `test_ENG_02_with_no_other_signal_a_single_track_by_the_creator_gives_the_language` | When YouTube says nothing else, a single subtitle track uploaded by the creator gives the language and is used (found on the first real run, 2026-12-18) |
+| ENG-02 | `test_ENG_02_with_no_other_signal_tracks_by_the_creator_in_several_languages_give_no_language` | Creator tracks in several languages leave the language unknown, so the video fails instead of risking a translation |
+| ENG-02 | `test_ENG_02_the_language_field_comes_before_a_single_track_by_the_creator` | YouTube's `language` field wins over a single creator track in another language |
 | ENG-02: dubbed audio | `test_ENG_02_a_dubbed_video_uses_the_captions_of_its_original_audio` | A dubbed video uses the captions of its original audio, not the translation |
 | ENG-02 | `test_ENG_02_captions_by_the_creator_in_the_original_language_come_first` | The creator's captions in the original language are preferred |
 | ENG-02 | `test_ENG_02_captions_by_the_creator_with_a_region_are_in_the_original_language` | `en-US` counts as English |
