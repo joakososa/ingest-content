@@ -29,7 +29,13 @@ browser ──▶ viewer/serve.py (127.0.0.1) ──reads──▶ data/items/�
 
 `data/` is ignored by git: captured content never enters this public repo (ENG-08, `AGENTS.md`).
 
-**Tests:** pytest for the engine and viewer with invented fixtures (no network); Playwright for the viewer page.
+**Contract:** the item store in `data/items/` is the MVP's database, and the interface between the engine and the
+viewer. What each file of an item holds and its rules are in
+[`contracts/local-store.odcs.yaml`](contracts/local-store.odcs.yaml) (ODCS, ADR-0014); a contract test checks the
+engine against it.
+
+**Tests:** pytest for the engine and viewer with invented fixtures (no network), including the contract test;
+Playwright for the viewer page.
 Downloads and the subagents' writing are checked by Joaquin's runs, not in CI.
 
 ## Later: cloud app
