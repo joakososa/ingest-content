@@ -47,6 +47,7 @@ class LoadReport:
     added: list[str] = field(default_factory=list)  # became pending, in the order they were added
     failed: list[tuple[str, str]] = field(default_factory=list)  # (video id, reason in plain Spanish)
     remaining: int = 0  # videos of the playlist still not in the inbox
+    not_saved: int = 0  # videos that could not be saved: reported as failed, left out so the next run tries again
 
 
 class VideoFailed(Exception):
@@ -75,15 +76,30 @@ def load_playlist(url: str, n: int, data_dir: Path, youtube: YouTube, *,
             meta, transcript = download(youtube, video_id, added_at)
         except VideoFailed as failure:
             files = {store.METADATA_FILE: _json(failure.metadata)} if failure.metadata else {}
-            store.create_item(data_dir, video_id, status=store.FAILED, origin="playlist", added_at=added_at,
-                              reason=failure.reason, files=files)
-            report.failed.append((video_id, failure.reason))
+            if _save(report, data_dir, video_id, status=store.FAILED, added_at=added_at, reason=failure.reason,
+                     files=files):
+                report.failed.append((video_id, failure.reason))
             continue
-        store.create_item(data_dir, video_id, status=store.PENDING, origin="playlist", added_at=added_at,
-                          files={store.METADATA_FILE: _json(meta), store.TRANSCRIPT_FILE: transcript})
-        report.added.append(video_id)
-    report.remaining = max(len(not_added) - n, 0)
+        if _save(report, data_dir, video_id, status=store.PENDING, added_at=added_at,
+                 files={store.METADATA_FILE: _json(meta), store.TRANSCRIPT_FILE: transcript}):
+            report.added.append(video_id)
+    report.remaining = max(len(not_added) - n, 0) + report.not_saved
     return report
+
+
+def _save(report: LoadReport, data_dir: Path, video_id: str, **item) -> bool:
+    """Saves the item; if the disk refuses (ENG-06), reports the video as failed and leaves it out of the inbox, so
+    the run goes on and the next run tries it again. A disk problem is not the video's fault, so it is not kept as
+    failed for good."""
+    try:
+        store.create_item(data_dir, video_id, origin="playlist", **item)
+    except OSError as error:
+        reason = (f"no se pudo guardar en la carpeta del inbox ({error.strerror or error}); "
+                  "se vuelve a intentar en la próxima corrida")
+        report.failed.append((video_id, reason))
+        report.not_saved += 1
+        return False
+    return True
 
 
 def download(youtube: YouTube, video_id: str, fetched_at: str) -> tuple[dict, str]:
