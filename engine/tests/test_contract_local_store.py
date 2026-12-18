@@ -18,7 +18,14 @@ import yaml
 from engine import store
 from engine.import_prototype import check_folder, import_prototype
 from engine.load_playlist import load_playlist
-from engine.tests.conftest import FakeYouTube, invented_info, invented_metadata
+from engine import results
+from engine.tests.conftest import (
+    FakeYouTube,
+    invented_info,
+    invented_metadata,
+    invented_news_result,
+    invented_talk_result,
+)
 from engine.youtube import YouTubeError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -85,6 +92,10 @@ def file_presence_errors(folder: Path) -> list[str]:
     return errors
 
 
+def presence(obj: dict) -> dict:
+    return next(c["value"] for c in obj["customProperties"] if c["property"] == "filePresence")
+
+
 def metadata_properties(required: bool) -> list[dict]:
     return [p for p in schema_object("metadata")["properties"] if bool(p.get("required")) == required]
 
@@ -123,10 +134,10 @@ def test_an_item_folder_holds_exactly_the_files_of_the_contract(prototype, data_
     # When its folder is listed
     files = sorted(p.name for p in store.item_dir(data_dir, VIDEO).iterdir())
 
-    # Then it has the contract's files, named as the contract says, and nothing else
-    assert files == sorted(o["physicalName"] for o in contract()["schema"])
-    assert (store.ITEM_FILE, store.METADATA_FILE, store.TRANSCRIPT_FILE) == tuple(
-        schema_object(n)["physicalName"] for n in ("item", "metadata", "transcript"))
+    # Then it has the files the contract requires for a pending item, named as the contract says, and nothing else
+    assert files == sorted(o["physicalName"] for o in contract()["schema"] if "pending" in presence(o)["requiredWhen"])
+    assert (store.ITEM_FILE, store.METADATA_FILE, store.TRANSCRIPT_FILE, store.RESULT_FILE) == tuple(
+        schema_object(n)["physicalName"] for n in ("item", "metadata", "transcript", "result"))
 
 
 def test_item_json_written_by_the_engine_matches_the_contract(prototype, data_dir):
@@ -156,7 +167,7 @@ def test_an_item_added_from_a_playlist_matches_the_contract(data_dir):
     meta = json.loads((folder / store.METADATA_FILE).read_text(encoding="utf-8"))
 
     # Then it has the contract's files, its record matches the contract exactly and its metadata matches it too
-    assert sorted(p.name for p in folder.iterdir()) == sorted(o["physicalName"] for o in contract()["schema"])
+    assert file_presence_errors(folder) == []
     assert contract_errors("item", item, exact=True) == []
     assert item["origin"] == "playlist"
     assert contract_errors("metadata", meta, exact=False) == []
@@ -308,3 +319,48 @@ def test_the_engine_refuses_a_transcript_without_timestamps_as_the_contract_says
     # When the engine checks it
     # Then it refuses it ("it has at least one timestamp")
     assert check_folder(folder)
+
+
+# --- The result of a processed item (plan row 3d) -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("result", [invented_news_result(), invented_talk_result()], ids=["news", "talk"])
+def test_a_ready_item_written_by_the_engine_matches_the_contract(data_dir, result):
+    # Given an item added from a playlist, processed with a valid result
+    load_playlist("https://www.youtube.com/playlist?list=PL_inventada", 1, data_dir, FakeYouTube(video_ids=[VIDEO]),
+                  sleep=lambda s: None)
+    assert results.save_result(data_dir, VIDEO, result, now=lambda: "2026-12-18T16:30:00+00:00").accepted
+    folder = store.item_dir(data_dir, VIDEO)
+
+    # When its files are read
+    item = store.read_item(data_dir, VIDEO)
+    saved = json.loads((folder / store.RESULT_FILE).read_text(encoding="utf-8"))
+
+    # Then the folder holds the files of a ready item, its record matches the contract exactly, and so does its result
+    assert item["status"] == "ready"
+    assert file_presence_errors(folder) == []
+    assert contract_errors("item", item, exact=True) == []
+    assert contract_errors("result", saved, exact=True) == []
+
+
+def test_the_result_schema_of_the_engine_has_the_fields_of_the_contract():
+    # Given the contract's result object and the engine's JSON Schema of results
+    in_contract = {p["name"] for p in schema_object("result")["properties"]}
+
+    # When the schema's top-level fields are listed
+    in_schema = set(results.result_schema()["properties"])
+
+    # Then they are the same fields
+    assert in_schema == in_contract
+
+
+def test_a_result_the_contract_refuses_is_refused_by_the_engine(data_dir):
+    # Given a result without a field the contract requires
+    result = invented_news_result()
+    required = [p["name"] for p in schema_object("result")["properties"] if p.get("required")]
+    del result[required[0]]
+
+    # When the contract and the engine check it
+    # Then both refuse it
+    assert contract_errors("result", result, exact=True) != []
+    assert results.check_result(result, duration=90) != []
