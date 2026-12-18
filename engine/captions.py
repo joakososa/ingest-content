@@ -29,7 +29,7 @@ def detect_original_language(info: dict) -> tuple[str | None, str]:
     1. the audio track yt-dlp marks as original (language_preference = 10)
     2. if YouTube made automatic captions for a single audio track ("xx-orig"), that language
     3. info["language"]
-    4. the subtitles the creator uploaded (Joaquin, 2026-12-18: a transcript by the creator, even a translation, is
+    4. the subtitles the creator uploaded (ENG-10; Joaquin, 2026-12-18: a transcript by the creator, even a translation, is
        better than none; never an automatic translation): a single language is taken as it is; among several, the
        one the title and description are written in, else English, else the first in alphabetical order
     """
