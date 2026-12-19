@@ -100,7 +100,7 @@ def test_VIEW_02_a_ready_news_item_comes_with_its_video_data_and_its_card(data_d
     assert item["status"] == "ready"
     assert item["video"] == {"title": "Una noticia inventada", "channel": "Canal de prueba",
                              "upload_date": "20261120", "duration": 90}
-    assert item["result"] == card
+    assert item["result"] == {**card, "written_at": "2026-12-02T10:00:00+00:00"}  # dated by the engine (1.3.1)
 
 
 def test_VIEW_03_a_ready_talk_item_comes_with_its_sheet(data_dir, viewer):
@@ -112,7 +112,8 @@ def test_VIEW_03_a_ready_talk_item_comes_with_its_sheet(data_dir, viewer):
     item = viewer.item(TALK)
 
     # Then it carries the whole sheet: speakers, type, thesis, sections with short and long text, and quality
-    assert item["result"] == sheet
+    # (dated by the engine when it kept it: contract 1.3.1)
+    assert item["result"] == {**sheet, "written_at": "2026-12-02T10:00:00+00:00"}
 
 
 # --- VIEW-05: seen state ----------------------------------------------------------------------------------------------
