@@ -21,7 +21,6 @@ Read both files. Then write a single JSON file, at the path you were given, with
 {
   "kind": "talk",
   "prompt": "talk-v1",
-  "written_at": "2026-12-18T16:00:00+00:00",
   "talk_type": "conference",
   "speakers": ["Nombre Apellido (rol o afiliación, si se sabe)"],
   "thesis": "Dos o tres oraciones en castellano: qué sostiene la charla en conjunto.",
@@ -72,8 +71,8 @@ Rules:
    the transcript or the metadata, even if you know them. Skip garbled passages.
 9. **Timestamps.** Every `t` is whole seconds: take the `[mm:ss]` or `[h:mm:ss]` marker closest to where it starts
    and convert it (`[01:35]` is 95, `[1:02:03]` is 3723). Never beyond the video's `duration` in the metadata.
-10. **Fields.** `written_at` is now, ISO 8601 with offset. No other fields: title, channel, date, duration and link
-    come from the metadata, not from you.
+10. **Fields.** Only these fields. Title, channel, date, duration and link come from the metadata, and the engine
+    dates the sheet when it keeps it: do not add them.
 
 Write the file with your file-writing tool, not a shell heredoc. Then check that it parses as JSON. Reply with one
 line: the path you wrote, or what went wrong.

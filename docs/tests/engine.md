@@ -106,6 +106,9 @@ File: `engine/tests/test_results.py`, with invented results (`invented_news_resu
 | Requirement | Test | What it proves |
 | --- | --- | --- |
 | ENG-04 | `test_ENG_04_a_valid_result_is_saved_and_the_item_becomes_ready[news, talk]` | A valid card or sheet is kept as `result.json`; the item is ready, with `processed_at` and no rejection |
+| ENG-04 | `test_ENG_04_the_engine_dates_the_result_when_it_keeps_it` | A result without a date is kept dated with the moment it was saved, the same as `processed_at` |
+| ENG-04 | `test_ENG_04_a_date_written_by_the_subagent_is_replaced` | A date made up by the subagent is replaced by the engine's |
+| ENG-04 | `test_ENG_04_the_engine_dates_in_argentina_time` | With the engine's own clock, `written_at` and `processed_at` are in Argentina time (`-03:00`) |
 | ENG-04 | `test_ENG_04_the_result_schema_is_a_valid_json_schema_and_takes_both_kinds` | `engine/schemas/result.schema.json` is a valid JSON Schema and takes an invented card and sheet |
 | ENG-04 | `test_ENG_04_the_command_saves_a_result_file` | `save_result.py` keeps a subagent's result file and says the item is ready |
 | ENG-04 | `test_ENG_04_an_item_written_before_the_result_fields_existed_takes_a_result` | Items written before contract 1.2.0 (the ones already on Joaquin's PC) take a result and gain the new fields |

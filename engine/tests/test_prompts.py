@@ -50,7 +50,8 @@ def test_ENG_04_the_example_of_each_prompt_is_a_valid_result_of_its_kind(kind):
 
     # Then it is a valid result of that kind, so a subagent that follows it writes something the engine keeps
     assert result["kind"] == kind
-    assert results.check_result(result, duration=3600) == []
+    assert "written_at" not in result  # the engine dates it when it keeps it
+    assert results.check_result(results.as_kept(result, "2026-12-18T23:00:00-03:00"), duration=3600) == []
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -61,7 +62,7 @@ def test_ENG_04_each_prompt_shows_every_field_its_kind_has(kind):
 
     # When the fields a result of this kind must or may have are collected
     rule = next(r["then"] for r in schema["allOf"] if r["if"]["properties"]["kind"]["const"] == kind)
-    needed = set(schema["required"]) | set(rule["required"])
+    needed = (set(schema["required"]) | set(rule["required"])) - {"written_at"}  # set by the engine
     nested = {"facts": schema["$defs"]["moment"], "sections": schema["properties"]["sections"]["items"],
               "quality": schema["properties"]["quality"]}
     for field, sub in nested.items():
