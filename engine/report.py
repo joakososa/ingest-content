@@ -15,6 +15,7 @@ if __package__ in (None, ""):  # run as a script: make `engine` importable from 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from engine import store
+from engine.console import utf8_console
 
 
 def _count(n: int, one: str, many: str) -> str:
@@ -54,6 +55,7 @@ def format_report(data_dir: Path, video_ids: list[str]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_console()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("video_ids", nargs="+")
     parser.add_argument("--data", type=Path, default=store.DEFAULT_DATA_DIR, help=argparse.SUPPRESS)

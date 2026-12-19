@@ -16,13 +16,14 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 if __package__ in (None, ""):  # run as a script: make `engine` importable from the repo root
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from engine import store  # noqa: E402
+from engine import store
+from engine.console import utf8_console
 
 
 @dataclass
@@ -106,7 +107,7 @@ def _added_at(meta: dict) -> str:
             return fetched_at
         except ValueError:
             pass
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def format_report(report: ImportReport) -> str:
@@ -131,6 +132,7 @@ def format_report(report: ImportReport) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_console()
     parser = argparse.ArgumentParser(
         description="Importa las transcripciones que ya bajó el prototipo (Ingest-AI) como ítems pendientes.")
     parser.add_argument("prototype", type=Path, help="carpeta raíz del prototipo (la que tiene data/<video_id>/)")

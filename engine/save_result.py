@@ -18,9 +18,11 @@ if __package__ in (None, ""):  # run as a script: make `engine` importable from 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from engine import results, store
+from engine.console import utf8_console
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_console()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("video_id")
     parser.add_argument("result_file", type=Path)
