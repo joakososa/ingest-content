@@ -1,10 +1,11 @@
-# Prompt: news card (`news-v1`)
+# Prompt: news card (`news-v2`)
 
 Used by `/procesar` (`.claude/commands/procesar.md`): one Sonnet subagent per news item (ENG-03, ENG-04; ADR-0016,
 Engine: Claude Code on Joaquin's PC with Python scripts). Adapted from the prototype's `news-v2`. Input: the item's
 `metadata.json` and `transcript.md`. Output: one JSON file, checked by `engine/save_result.py` against
 `engine/schemas/result.schema.json` (contract `docs/contracts/local-store.odcs.yaml`, object `result`). The card it
-feeds is VIEW-02.
+feeds is VIEW-02. `news-v2` (2026-12-19, from Joaquin's first run): a hard 30-word limit per fact, and results keep
+who measured them.
 
 ---
 
@@ -19,7 +20,7 @@ Read both files. Then write a single JSON file, at the path you were given, with
 ```json
 {
   "kind": "news",
-  "prompt": "news-v1",
+  "prompt": "news-v2",
   "summary": "Dos o tres oraciones en castellano: qué informa el video.",
   "facts": [
     {"t": 75, "text": "Una oración autosuficiente en castellano con lo que pasó y sus números clave."}
@@ -36,16 +37,20 @@ Rules:
    result, a benchmark score, official guidance, a law, a deal, an incident. Phrase it as reported, keeping hedges
    that matter ("una prueba propuesta, todavía sin verificar"). The presenter's opinions and predictions are not
    facts: leave them out, or mention them in the summary only when they are the point of the video.
-3. **Short and complete.** One fact per item, in about 30 words or fewer, with its key numbers inside the sentence.
-   Expect about 3 to 12 facts. Cover the whole video; do not pad.
-4. **Self-contained.** Name who did it and what it is in every fact. Never "esto", "ellos", "la empresa".
-5. **Faithful.** Do not add facts, dates or numbers that are not in the transcript or the metadata, even if you know
+3. **Who measured it.** A benchmark, test or study result keeps who ran it and how far it was checked, as the video
+   says: "según la propia empresa", "en un benchmark interno", "un estudio sin revisión de pares". Never state a
+   company's own numbers as settled.
+4. **Short and complete.** One fact per item, 30 words at most, with its key numbers inside the sentence. If a fact
+   needs more, split it into two facts. Count the words of each fact before writing the file. Expect about 3 to 12
+   facts. Cover the whole video; do not pad.
+5. **Self-contained.** Name who did it and what it is in every fact. Never "esto", "ellos", "la empresa".
+6. **Faithful.** Do not add facts, dates or numbers that are not in the transcript or the metadata, even if you know
    them. Names in automatic captions are often wrong: fix them only when the correct name is obvious from the
    context or the description. Skip garbled passages.
-6. **Skip filler.** Sponsor reads, plugs, calls to subscribe and closing recaps give no facts.
-7. **Timestamps.** `t` is the second where the fact is said: take the `[mm:ss]` or `[h:mm:ss]` marker closest to it
+7. **Skip filler.** Sponsor reads, plugs, calls to subscribe and closing recaps give no facts.
+8. **Timestamps.** `t` is the second where the fact is said: take the `[mm:ss]` or `[h:mm:ss]` marker closest to it
    and convert it to whole seconds (`[01:15]` is 75). Never beyond the video's `duration` in the metadata.
-8. **Fields.** Only these fields. Title, channel, date and link come from the metadata, and the engine dates the
+9. **Fields.** Only these fields. Title, channel, date and link come from the metadata, and the engine dates the
    result when it keeps it: do not add them.
 
 Write the file with your file-writing tool, not a shell heredoc. Then check that it parses as JSON. Reply with one

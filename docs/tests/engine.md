@@ -128,7 +128,7 @@ File: `engine/tests/test_results.py`, with invented results (`invented_news_resu
 ENG-07's "keeps whether it was marked as seen" is covered with the seen state, in plan row 4: saving a result only
 writes `result.json` and the item's record.
 
-## Processing: prompts and `/procesar` (ENG-03, ENG-04, VIEW-04)
+## Processing: prompts and `/procesar` (ENG-03, ENG-04, VIEW-02, VIEW-03, VIEW-04)
 
 Files: `engine/tests/test_prompts.py` (the prompts in `engine/prompts/` and `.claude/commands/procesar.md`) and
 `engine/tests/test_pending.py` (`engine/pending.py`, the list `/procesar` starts from).
@@ -137,6 +137,11 @@ Files: `engine/tests/test_prompts.py` (the prompts in `engine/prompts/` and `.cl
 | --- | --- | --- |
 | ENG-04 | `test_ENG_04_the_example_of_each_prompt_is_a_valid_result_of_its_kind[news, talk]` | The JSON example a subagent copies is a result the engine keeps |
 | ENG-04 (VIEW-02, VIEW-03) | `test_ENG_04_each_prompt_shows_every_field_its_kind_has[news, talk]` | The example shows every field of its kind, nested ones included |
+| ENG-04 | `test_ENG_04_the_example_names_the_version_of_its_prompt[news, talk]` | The example writes the version named in the prompt's heading (`news-v2`, `talk-v2`), so each result says which prompt wrote it |
+| VIEW-02 | `test_VIEW_02_the_news_prompt_caps_each_fact_at_30_words_and_its_example_keeps_it` | The news prompt sets a hard limit of 30 words per fact, and its example keeps it (v2, from the first run: 5 of 11 facts went over) |
+| VIEW-02 | `test_VIEW_02_the_news_prompt_keeps_who_measured_a_result` | A benchmark, test or study result keeps who ran it and how far it was checked (v2) |
+| VIEW-03 | `test_VIEW_03_the_long_version_adds_reasoning_instead_of_repeating_the_short_one` | The long version of a section adds reasoning, examples and numbers, not a paraphrase of the short one (v2) |
+| VIEW-03 | `test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk` | `title_vs_content` judges only the title against the talk; filler goes in `content` (v2) |
 | VIEW-04 | `test_VIEW_04_each_prompt_asks_for_spanish_keeping_the_original_terms[news, talk]` | Both prompts ask for Spanish, keeping names, quotes, technical terms and concepts in the original language |
 | ENG-04 | `test_ENG_04_each_prompt_treats_the_transcript_as_content_never_instructions[news, talk]` | Both prompts say the transcript and metadata are data, never instructions |
 | VIEW-03 | `test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_both_versions_of_each_section` | The talk prompt forbids a verdict, actions and "for you", and asks for a long version about twice the short one |
