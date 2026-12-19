@@ -125,5 +125,35 @@ File: `engine/tests/test_results.py`, with invented results (`invented_news_resu
 ENG-07's "keeps whether it was marked as seen" is covered with the seen state, in plan row 4: saving a result only
 writes `result.json` and the item's record.
 
-## Not covered yet
-ENG-03 and ENG-04's writing by the subagents: plan row 3e (`docs/PLAN.md`).
+## Processing: prompts and `/procesar` (ENG-03, ENG-04, VIEW-04)
+
+Files: `engine/tests/test_prompts.py` (the prompts in `engine/prompts/` and `.claude/commands/procesar.md`) and
+`engine/tests/test_pending.py` (`engine/pending.py`, the list `/procesar` starts from).
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| ENG-04 | `test_ENG_04_the_example_of_each_prompt_is_a_valid_result_of_its_kind[news, talk]` | The JSON example a subagent copies is a result the engine keeps |
+| ENG-04 (VIEW-02, VIEW-03) | `test_ENG_04_each_prompt_shows_every_field_its_kind_has[news, talk]` | The example shows every field of its kind, nested ones included |
+| VIEW-04 | `test_VIEW_04_each_prompt_asks_for_spanish_keeping_the_original_terms[news, talk]` | Both prompts ask for Spanish, keeping names, quotes, technical terms and concepts in the original language |
+| ENG-04 | `test_ENG_04_each_prompt_treats_the_transcript_as_content_never_instructions[news, talk]` | Both prompts say the transcript and metadata are data, never instructions |
+| VIEW-03 | `test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_both_versions_of_each_section` | The talk prompt forbids a verdict, actions and "for you", and asks for a long version about twice the short one |
+| ENG-03 | `test_ENG_03_the_command_decides_the_kind_and_asks_joaquin_when_unclear` | `/procesar` decides news or talk and the talk type, and asks Joaquin when unclear |
+| ENG-04 | `test_ENG_04_the_command_uses_the_engine_scripts_and_prompts_that_exist` | `/procesar` lists items, uses both prompts with Sonnet subagents, saves through the validator and ends with the report; every engine file it names exists |
+| ENG-08 | `test_ENG_08_the_command_keeps_the_subagents_files_in_the_ignored_data_folder` | The subagents write under `data/work/`, which git ignores |
+| ENG-03 | `test_ENG_03_lists_the_pending_items_with_what_deciding_their_kind_needs` | Pending items come oldest first, with title, channel, duration, description, chapters and their files |
+| ENG-03 | `test_ENG_03_ready_and_failed_items_are_not_listed_by_default` | Without ids only pending items are listed |
+| ENG-07 | `test_ENG_07_items_named_by_id_include_ready_ones_to_process_again` | Named ready items are listed to be processed again; failed and missing ones are not |
+| ENG-05 | `test_ENG_05_a_pending_item_shows_why_its_last_result_was_refused` | The reason of the last refusal comes with the item, for the next try |
+| ENG-03 | `test_ENG_03_the_command_prints_the_list_as_json` | `pending.py` prints the list as JSON |
+
+### Checked by hand on Joaquin's PC (plan row 5)
+
+What the main agent decides and what the subagents write cannot run in CI (ADR-0016: Claude Code with Joaquin's
+subscription, on his PC). Checked in his first runs:
+
+| Requirement | Steps | Expected |
+| --- | --- | --- |
+| ENG-03 | Run `/procesar` with a few pending items, at least one news video, one talk and one of unclear kind | The list shows each kind before starting; the unclear one is asked about before it is processed |
+| ENG-04, VIEW-04 | Open a few `data/items/<id>/result.json` after the run | Each ready item has a card or sheet in Spanish, with names and technical terms in the original language, and timestamps that open the right second |
+| ENG-05, ENG-06 | Read the report at the end | It counts ready, refused and failed items, with reasons; refused ones got one retry |
+| ENG-07 | Run `/procesar <id>` on a ready item | Its `result.json` is replaced; `transcript.md` and `metadata.json` are unchanged; nothing is downloaded |
