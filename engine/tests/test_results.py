@@ -76,6 +76,48 @@ def test_ENG_04_the_result_schema_is_a_valid_json_schema_and_takes_both_kinds():
     assert results.check_result(invented_talk_result(), duration=90) == []
 
 
+# --- ENG-04: the engine dates the result, in Argentina time ---------------------------------------------------------
+
+
+def test_ENG_04_the_engine_dates_the_result_when_it_keeps_it(data_dir):
+    # Given a pending item and a result the subagent wrote without a date
+    pending_item(data_dir)
+    result = invented_news_result()
+    del result["written_at"]
+
+    # When it is saved
+    outcome = save(data_dir, result)
+
+    # Then it is kept with the moment it was saved, the same as the item's processed_at
+    assert outcome.accepted
+    kept = json.loads(result_file(data_dir).read_text(encoding="utf-8"))
+    assert kept["written_at"] == NOW == store.read_item(data_dir, VIDEO)["processed_at"]
+
+
+def test_ENG_04_a_date_written_by_the_subagent_is_replaced(data_dir):
+    # Given a result whose subagent made up a date
+    pending_item(data_dir)
+
+    # When it is saved
+    save(data_dir, invented_news_result(written_at="2030-01-01T00:00:00+00:00"))
+
+    # Then the engine's date is kept instead
+    assert json.loads(result_file(data_dir).read_text(encoding="utf-8"))["written_at"] == NOW
+
+
+def test_ENG_04_the_engine_dates_in_argentina_time(data_dir):
+    # Given a pending item
+    pending_item(data_dir)
+
+    # When a result is saved with the engine's own clock
+    assert results.save_result(data_dir, VIDEO, invented_talk_result()).accepted
+
+    # Then the date and processed_at are in Argentina time (UTC-03:00)
+    kept = json.loads(result_file(data_dir).read_text(encoding="utf-8"))
+    assert kept["written_at"].endswith("-03:00")
+    assert store.read_item(data_dir, VIDEO)["processed_at"] == kept["written_at"]
+
+
 # --- ENG-05: an incomplete or out-of-range result is not shown ------------------------------------------------------
 
 
