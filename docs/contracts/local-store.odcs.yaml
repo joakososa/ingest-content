@@ -6,7 +6,7 @@ apiVersion: v3.2.0
 kind: DataContract
 id: ingest-content-local-store
 name: local-store
-version: 1.2.0
+version: 1.2.1
 status: active
 description:
   purpose: >-
@@ -96,8 +96,8 @@ schema:
         logicalTypeOptions:
           format: date-time
         description: >-
-          When its current result was accepted (ENG-04), ISO 8601 with offset. Always present in the file: null
-          until the item is first ready.
+          When its current result was accepted (ENG-04), ISO 8601 in Argentina time (`-03:00`). Always present in
+          the file: null until the item is first ready.
       - name: rejected_reason
         physicalType: string
         logicalType: string
@@ -253,7 +253,9 @@ schema:
         required: true
         logicalTypeOptions:
           format: date-time
-        description: When the subagent wrote it, ISO 8601 with offset.
+        description: >-
+          When the engine kept it (`engine/save_result.py`), ISO 8601 in Argentina time (`-03:00`); the same moment as
+          the item's `processed_at`. Set by the engine, never by the subagent (1.2.1, Joaquin 2026-12-19).
       - name: summary
         physicalType: string
         logicalType: string

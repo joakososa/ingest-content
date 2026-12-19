@@ -12,13 +12,21 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timedelta, timezone
 from functools import cache
 from pathlib import Path
 
 from engine import store
 
 SCHEMA_FILE = Path(__file__).resolve().parent / "schemas" / "result.schema.json"
+
+# Results are dated in Argentina time (Joaquin, 2026-12-19). Argentina has no daylight saving time, so a fixed
+# offset avoids needing the time-zone database (not bundled with Python on Windows).
+ARGENTINA = timezone(timedelta(hours=-3), "ART")
+
+
+def argentina_now() -> str:
+    return datetime.now(ARGENTINA).isoformat(timespec="seconds")
 
 
 @dataclass
@@ -75,9 +83,15 @@ def check_result(result: object, *, duration: int) -> list[str]:
             for where, t in _timestamps(result) if isinstance(t, int) and t > duration]
 
 
-def save_result(data_dir: Path, video_id: str, result: object, *,
-                now: Callable[[], str] = lambda: datetime.now(UTC).isoformat(timespec="seconds")) -> Outcome:
-    """Keeps `result` as the item's card or sheet and makes it ready, or records why it was refused."""
+def as_kept(result: object, written_at: str) -> object:
+    """The result as the engine keeps it: dated by the engine, whatever date the subagent wrote (if any)."""
+    if isinstance(result, dict):
+        return {**result, "written_at": written_at}
+    return result
+
+
+def save_result(data_dir: Path, video_id: str, result: object, *, now: Callable[[], str] = argentina_now) -> Outcome:
+    """Keeps `result` as the item's card or sheet, dated now, and makes it ready; or records why it was refused."""
     if not store.has_item(data_dir, video_id):
         return Outcome(False, f"el video {video_id} no está en el inbox")
     item = store.read_item(data_dir, video_id)
@@ -86,6 +100,8 @@ def save_result(data_dir: Path, video_id: str, result: object, *,
 
     folder = store.item_dir(data_dir, video_id)
     meta = json.loads((folder / store.METADATA_FILE).read_text(encoding="utf-8"))
+    moment = now()
+    result = as_kept(result, moment)
     problems = check_result(result, duration=meta["duration"])
     if problems:
         reason = "el resultado no se guardó: " + "; ".join(problems[:3]) + ("; …" if len(problems) > 3 else "")
@@ -93,5 +109,5 @@ def save_result(data_dir: Path, video_id: str, result: object, *,
         return Outcome(False, reason)
 
     store.write_json(folder / store.RESULT_FILE, result)
-    store.update_item(data_dir, video_id, status=store.READY, processed_at=now(), rejected_reason=None)
+    store.update_item(data_dir, video_id, status=store.READY, processed_at=moment, rejected_reason=None)
     return Outcome(True)

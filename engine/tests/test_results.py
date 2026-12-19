@@ -57,7 +57,7 @@ def test_ENG_04_a_valid_result_is_saved_and_the_item_becomes_ready(data_dir, res
 
     # Then it is kept as the item's result and the item is ready, with when it was processed and no rejection
     assert outcome.accepted and outcome.reason is None
-    assert json.loads(result_file(data_dir).read_text(encoding="utf-8")) == result
+    assert json.loads(result_file(data_dir).read_text(encoding="utf-8")) == {**result, "written_at": NOW}
     item = store.read_item(data_dir, VIDEO)
     assert item["status"] == store.READY
     assert item["processed_at"] == NOW

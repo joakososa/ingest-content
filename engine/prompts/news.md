@@ -20,7 +20,6 @@ Read both files. Then write a single JSON file, at the path you were given, with
 {
   "kind": "news",
   "prompt": "news-v1",
-  "written_at": "2026-12-18T16:00:00+00:00",
   "summary": "Dos o tres oraciones en castellano: qué informa el video.",
   "facts": [
     {"t": 75, "text": "Una oración autosuficiente en castellano con lo que pasó y sus números clave."}
@@ -46,8 +45,8 @@ Rules:
 6. **Skip filler.** Sponsor reads, plugs, calls to subscribe and closing recaps give no facts.
 7. **Timestamps.** `t` is the second where the fact is said: take the `[mm:ss]` or `[h:mm:ss]` marker closest to it
    and convert it to whole seconds (`[01:15]` is 75). Never beyond the video's `duration` in the metadata.
-8. **Fields.** `written_at` is now, ISO 8601 with offset. No other fields: title, channel, date and link come from
-   the metadata, not from you.
+8. **Fields.** Only these fields. Title, channel, date and link come from the metadata, and the engine dates the
+   result when it keeps it: do not add them.
 
 Write the file with your file-writing tool, not a shell heredoc. Then check that it parses as JSON. Reply with one
 line: the path you wrote, or what went wrong.
