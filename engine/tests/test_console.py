@@ -19,13 +19,26 @@ from engine.tests.conftest import INVENTED_TRANSCRIPT, invented_metadata
 VIDEO = "emoji000001"
 
 
+class WindowsConsole:
+    """A stdout that encodes like a Windows console (cp1252), with no fallback for other characters. Installed
+    inside the test body, because pytest sets its own stdout capture between the setup and the call."""
+
+    def __init__(self, monkeypatch):
+        self.monkeypatch = monkeypatch
+        self.raw = io.BytesIO()
+        self.console = io.TextIOWrapper(self.raw, encoding="cp1252", errors="strict")
+
+    def install(self) -> None:
+        self.monkeypatch.setattr(sys, "stdout", self.console)
+
+    def output(self) -> str:
+        self.console.flush()
+        return self.raw.getvalue().decode("utf-8")
+
+
 @pytest.fixture
 def windows_console(monkeypatch):
-    """A stdout that encodes like a Windows console (cp1252), with no fallback for other characters."""
-    raw = io.BytesIO()
-    console = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
-    monkeypatch.setattr(sys, "stdout", console)
-    return lambda: (console.flush(), raw.getvalue().decode("utf-8"))[1]
+    return WindowsConsole(monkeypatch)
 
 
 @pytest.fixture
@@ -39,25 +52,28 @@ def emoji_item(data_dir):
 
 def test_ENG_06_pending_prints_emojis_on_a_windows_console(emoji_item, windows_console):
     # Given an item whose title and description have emojis, and a Windows console
+    windows_console.install()
+
     # When the pending items are listed
     code = pending.main(["--data", str(emoji_item)])
 
     # Then the command does not stop, and prints the text as UTF-8
     assert code == 0
-    assert "🚀" in json.loads(windows_console())[0]["title"]
+    assert "🚀" in json.loads(windows_console.output())[0]["title"]
 
 
 def test_ENG_06_report_and_save_result_print_on_a_windows_console(emoji_item, windows_console, tmp_path):
     # Given a Windows console and a result file that is not JSON
     broken = tmp_path / "resultado.json"
     broken.write_text("{ roto 🤖", encoding="utf-8")
+    windows_console.install()
 
     # When the result is saved and the report is printed
     save_result.main([VIDEO, str(broken), "--data", str(emoji_item)])
     report.main([VIDEO, "--data", str(emoji_item)])
 
     # Then neither stops, and both say what happened
-    out = windows_console()
+    out = windows_console.output()
     assert "no es JSON" in out and "rechazado" in out
 
 

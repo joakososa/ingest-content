@@ -146,6 +146,15 @@ Files: `engine/tests/test_prompts.py` (the prompts in `engine/prompts/` and `.cl
 | ENG-05 | `test_ENG_05_a_pending_item_shows_why_its_last_result_was_refused` | The reason of the last refusal comes with the item, for the next try |
 | ENG-03 | `test_ENG_03_the_command_prints_the_list_as_json` | `pending.py` prints the list as JSON |
 
+File: `engine/tests/test_console.py` (found on the first `/procesar` run, 2026-12-19: `pending.py` stopped on a
+Windows console with an emoji in a description).
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| ENG-06 | `test_ENG_06_pending_prints_emojis_on_a_windows_console` | On a cp1252 console, `pending.py` prints titles with emojis as UTF-8 instead of stopping |
+| ENG-06 | `test_ENG_06_report_and_save_result_print_on_a_windows_console` | `save_result.py` and `report.py` print their messages on a cp1252 console |
+| ENG-06 | `test_ENG_06_every_command_writes_utf_8[load_playlist, import_prototype]` | The other commands switch their output to UTF-8 too |
+
 ### Checked by hand on Joaquin's PC (plan row 5)
 
 What the main agent decides and what the subagents write cannot run in CI (ADR-0016: Claude Code with Joaquin's

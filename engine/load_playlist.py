@@ -17,16 +17,18 @@ import argparse
 import json
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Protocol
 
 if __package__ in (None, ""):  # run as a script: make `engine` importable from the repo root
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from engine import captions, store  # noqa: E402
-from engine.youtube import YouTubeError, reason_for  # noqa: E402
+from engine import captions, store
+from engine.console import utf8_console
+from engine.youtube import YouTubeError, reason_for
 
 DEFAULT_WAIT_SECONDS = 5.0
 
@@ -61,7 +63,7 @@ class VideoFailed(Exception):
 
 def load_playlist(url: str, n: int, data_dir: Path, youtube: YouTube, *,
                   sleep: Callable[[float], None] = time.sleep, wait_seconds: float = DEFAULT_WAIT_SECONDS,
-                  now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> LoadReport:
+                  now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> LoadReport:
     if n < 1:
         raise ValueError("n must be at least 1")
     title, video_ids = youtube.list_playlist(url)
@@ -181,6 +183,7 @@ def _positive_int(text: str) -> int:
 
 
 def main(argv: list[str] | None = None, youtube: YouTube | None = None) -> int:
+    utf8_console()
     parser = argparse.ArgumentParser(
         description="Agrega a la bandeja los próximos N videos de una playlist de YouTube, del último al primero.")
     parser.add_argument("playlist", help="link de la playlist")
