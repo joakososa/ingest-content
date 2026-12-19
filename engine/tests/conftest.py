@@ -208,7 +208,7 @@ def invented_news_result(**overrides) -> dict:
     """A news card for a 90-second invented video (invented_metadata): every timestamp within it."""
     result = {
         "kind": "news",
-        "prompt": "news-v1",
+        "prompt": "news-v2",
         "written_at": "2026-12-18T16:00:00+00:00",
         "summary": "Una noticia inventada para los tests. No pasó nada real.",
         "facts": [{"t": 0, "text": "Un hecho inventado con un número: 42."},
@@ -222,7 +222,7 @@ def invented_talk_result(**overrides) -> dict:
     """A talk sheet for a 90-second invented video (invented_metadata): every timestamp within it."""
     result = {
         "kind": "talk",
-        "prompt": "talk-v1",
+        "prompt": "talk-v2",
         "written_at": "2026-12-18T16:00:00+00:00",
         "talk_type": "essay",
         "speakers": ["Oradora Inventada"],

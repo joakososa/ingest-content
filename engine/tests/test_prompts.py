@@ -105,6 +105,57 @@ def test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_both_versions_of_each_s
     assert "twice" in text
 
 
+@pytest.mark.parametrize("kind", KINDS)
+def test_ENG_04_the_example_names_the_version_of_its_prompt(kind):
+    # Given the prompt of a kind, whose heading names its version (e.g. `news-v2`)
+    text = KINDS[kind].read_text(encoding="utf-8")
+    heading = re.match(r"# Prompt: .*\(`([\w-]+)`\)", text)
+    assert heading, f"{KINDS[kind].name} has no version in its heading"
+
+    # When its JSON example is read
+    # Then the example writes that same version, so each result says which prompt wrote it
+    assert example(KINDS[kind])["prompt"] == heading.group(1)
+    assert heading.group(1).startswith(f"{kind}-v")
+
+
+def test_VIEW_02_the_news_prompt_caps_each_fact_at_30_words_and_its_example_keeps_it():
+    # Given the news prompt
+    text = KINDS["news"].read_text(encoding="utf-8")
+
+    # Then it sets a hard limit of 30 words per fact, and the example a subagent copies stays within it
+    assert "30 words at most" in text
+    for fact in example(KINDS["news"])["facts"]:
+        assert len(fact["text"].split()) <= 30, fact["text"]
+
+
+def test_VIEW_02_the_news_prompt_keeps_who_measured_a_result():
+    # Given the news prompt
+    text = KINDS["news"].read_text(encoding="utf-8")
+
+    # Then a benchmark, test or study result keeps who ran it and how far it was checked
+    for word in ("benchmark", "who ran it"):
+        assert word in text, word
+
+
+def test_VIEW_03_the_long_version_adds_reasoning_instead_of_repeating_the_short_one():
+    # Given the talk prompt
+    text = KINDS["talk"].read_text(encoding="utf-8")
+
+    # Then the long version must add the reasoning, examples and numbers, not paraphrase the short one
+    assert "not a paraphrase" in text
+    for word in ("reasoning", "examples", "numbers"):
+        assert word in text, word
+
+
+def test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk():
+    # Given the talk prompt
+    text = KINDS["talk"].read_text(encoding="utf-8")
+
+    # Then `title_vs_content` compares only the title with what the talk gives, leaving
+    # the amount of filler to `content`
+    assert re.search(r"`title_vs_content`[^\n]*only the title", text)
+
+
 def test_ENG_03_the_command_decides_the_kind_and_asks_joaquin_when_unclear():
     # Given the /procesar command
     text = COMMAND.read_text(encoding="utf-8")

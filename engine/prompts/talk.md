@@ -1,11 +1,12 @@
-# Prompt: talk sheet (`talk-v1`)
+# Prompt: talk sheet (`talk-v2`)
 
 Used by `/procesar` (`.claude/commands/procesar.md`): one Sonnet subagent per talk (ENG-03, ENG-04; ADR-0016,
 Engine: Claude Code on Joaquin's PC with Python scripts). Adapted from the prototype's ideas prompt `v5`: instead of
 isolated ideas, the sheet of VIEW-03 (thesis, argument in order with short and long versions, quality). Input: the
 item's `metadata.json` and `transcript.md`, and the talk type decided by the main agent. Output: one JSON file,
 checked by `engine/save_result.py` against `engine/schemas/result.schema.json` (contract
-`docs/contracts/local-store.odcs.yaml`, object `result`).
+`docs/contracts/local-store.odcs.yaml`, object `result`). `talk-v2` (2026-12-19, from Joaquin's first run): the long
+version adds the reasoning instead of paraphrasing the short one, and `title_vs_content` judges only the title.
 
 ---
 
@@ -20,7 +21,7 @@ Read both files. Then write a single JSON file, at the path you were given, with
 ```json
 {
   "kind": "talk",
-  "prompt": "talk-v1",
+  "prompt": "talk-v2",
   "talk_type": "conference",
   "speakers": ["Nombre Apellido (rol o afiliación, si se sabe)"],
   "thesis": "Dos o tres oraciones en castellano: qué sostiene la charla en conjunto.",
@@ -29,14 +30,14 @@ Read both files. Then write a single JSON file, at the path you were given, with
       "t": 95,
       "title": "Título corto de la sección",
       "short": "Un párrafo: qué dice esta parte y con qué argumento.",
-      "long": "El doble de largo: el razonamiento, los ejemplos y los números que da esta parte."
+      "long": "El doble de largo: los pasos del razonamiento, los ejemplos y los números que da esta parte, sin repetir el corto."
     }
   ],
   "quality": {
     "content": "Cuánto es contenido real y cuánto es gancho o relleno, en una o dos oraciones.",
     "ads": [{"t": 30, "text": "Sponsor: de qué es y cuánto dura."}],
     "needs_image": [{"t": 600, "text": "Una demo en pantalla que la transcripción no permite seguir."}],
-    "title_vs_content": "Si el título promete más de lo que la charla da, y en qué.",
+    "title_vs_content": "Si el título promete algo que la charla no da, y qué.",
     "transcript_problems": ["Nombres mal transcriptos u otros problemas visibles de la transcripción."]
   }
 }
@@ -55,16 +56,18 @@ Rules:
 4. **Thesis.** What the talk argues overall, in two or three sentences, not a list of topics.
 5. **Argument in order.** Split the talk into the sections it actually has, in its own order (use the chapters of
    the metadata when they fit the content). Each section has the second where it starts (`t`), a short title, a
-   `short` version of about one paragraph, and a `long` version about twice as long with more of the reasoning,
-   examples and numbers. Cover the whole talk evenly; the last third is as important as the first. Skip the teaser
-   montage, greetings, sponsor reads and closing recaps as sections (they go in `quality`). Interviews wander and
+   `short` version of about one paragraph, and a `long` version about twice as long. The `long` version is
+   not a paraphrase of the `short` one with more words: it adds what the short one leaves out, the steps of the
+   reasoning, the examples, the numbers and the objections the speaker answers. Cover the whole talk evenly; the
+   last third is as important as the first. Skip the teaser montage, greetings, sponsor reads and closing recaps as
+   sections (they go in `quality`). Interviews wander and
    repeat: group by topic in order of first appearance, and attribute points to who makes them. Essays are often
    shaped by the platform: do not turn a provocative title or a hook into a point unless the creator argues it.
 6. **Quality.** `content`: how much of the talk is real content and how much is hook, filler or repetition. `ads`:
    each sponsor or self-promotion, with its second. `needs_image`: parts that lose meaning without the image
-   (demos, slides, code, charts), with their second. `title_vs_content`: whether the title promises more than the
-   talk gives. `transcript_problems`: visible problems such as misheard names. Use empty lists when there is
-   nothing.
+   (demos, slides, code, charts), with their second. `title_vs_content`: compare only the title with what the talk
+   delivers (a promise it does not keep, a question it never answers); filler and hooks go in `content`, not here.
+   `transcript_problems`: visible problems such as misheard names. Use empty lists when there is nothing.
 7. **No verdict.** No "watch / skip" verdict, no list of actions, no "for you" section: the sheet describes the talk,
    the reader decides.
 8. **Faithful.** State what the speakers argue, not your opinion. Do not add facts, dates or numbers that are not in
