@@ -35,7 +35,7 @@ jobs:
       - run: uv run pytest
 
   browser:
-    name: browser tests (PWA)
+    name: browser tests (PWA and local viewer)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -45,6 +45,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: astral-sh/setup-uv@v7 # the local viewer's test server (e2e/start-viewer.py) runs with uv
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
       - name: Cache Playwright's Chromium
         uses: actions/cache@v4
         with:

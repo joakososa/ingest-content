@@ -27,3 +27,17 @@ required, allowed values, `logicalTypeOptions`), so a change to the contract cha
 | `local-store.odcs.yaml` (1.2.0) | `test_a_ready_item_written_by_the_engine_matches_the_contract[news, talk]` | A ready item holds the files a ready item requires, its record (with `processed_at`, `rejected_reason`) matches exactly, and so does its `result.json` |
 | `local-store.odcs.yaml` (1.2.0) | `test_the_result_schema_of_the_engine_has_the_fields_of_the_contract` | The engine's JSON Schema of results (`engine/schemas/result.schema.json`) has exactly the contract's result fields |
 | `local-store.odcs.yaml` (1.2.0) | `test_a_result_the_contract_refuses_is_refused_by_the_engine` | A result without a field the contract requires is refused by both |
+
+### The seen state (`seen` object, 1.3.0)
+
+File: `viewer/tests/test_contract_seen.py`, with the same contract-to-JSON-Schema check as above. The item-folder
+tests above now look only at the objects with a `filePresence` rule, since `seen.json` is not in an item folder.
+
+| Contract | Test | What it proves |
+| --- | --- | --- |
+| `local-store.odcs.yaml` (1.3.0) | `test_the_seen_object_of_the_contract_is_the_viewers_file` | The contract's `seen` object is the file the viewer writes, at `data/seen.json` |
+| `local-store.odcs.yaml` (1.3.0) | `test_the_seen_file_written_by_the_viewer_matches_the_contract` | The viewer writes a list with one row per seen item, each matching the contract exactly |
+| `local-store.odcs.yaml` (1.3.0) | `test_unmarking_removes_the_items_row` | Unmarking removes only that item's row |
+| `local-store.odcs.yaml` (1.3.0) | `test_marking_an_item_again_keeps_one_row_with_the_first_date` | Marking again keeps one row with the first `seen_at` |
+| `local-store.odcs.yaml` (1.3.0) | `test_a_row_of_an_item_not_in_the_inbox_is_ignored` | A row whose item is not in `data/items/` is ignored |
+| `local-store.odcs.yaml` (1.3.0) | `test_a_seen_file_outside_the_contract_is_reported_and_left_as_it_is[…]` (4 cases) | Not a list, a bad id, no `seen_at` or a non-text `seen_at`: reported and never overwritten |

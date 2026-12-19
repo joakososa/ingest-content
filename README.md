@@ -31,7 +31,7 @@ Working rules: [AGENTS.md](AGENTS.md). Plan: [docs/PLAN.md](docs/PLAN.md). Archi
 [docs/architecture.md](docs/architecture.md). ADRs: [docs/decisions/](docs/decisions/README.md). Specs:
 [docs/specs/](docs/specs/). API contract: [docs/api.md](docs/api.md). Schema: [docs/db-schema.md](docs/db-schema.md).
 
-## Local MVP: engine (Python)
+## Local MVP: engine and viewer (Python)
 
 The MVP of `ingest-content` runs on Joaquin's PC (ADR-0015, ADR-0016); the rest of this README is still `ping`'s
 until the cloud stage. It needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12+ and the dependencies
@@ -45,6 +45,7 @@ uv run engine/pending.py [<video_id> …]                 # items to process (wh
 # then, in Claude Code from the repo root: /procesar  (or /procesar <video_id> … to process those again)
 uv run engine/save_result.py <video_id> <result file>   # keep a card or sheet if it passes validation
 uv run engine/report.py <video_id> …                    # final report of a processing run
+uv run viewer/serve.py                                  # local viewer at http://127.0.0.1:8765 (--port to change it)
 ```
 
 | Path | What |
@@ -60,6 +61,8 @@ uv run engine/report.py <video_id> …                    # final report of a pr
 | `engine/prompts/news.md`, `engine/prompts/talk.md` | Prompts of the Sonnet subagents: news card (VIEW-02) and talk sheet (VIEW-03), in Spanish (VIEW-04) |
 | `.claude/commands/procesar.md` | `/procesar` in Claude Code: decides news or talk (asking when unclear), runs the subagents, keeps the results, reports (ENG-03 to ENG-06) |
 | `engine/tests/` | pytest tests, including the contract test of the item store |
+| `viewer/serve.py`, `viewer/static/` | Local viewer (VIEW-01 to VIEW-06, ADR-0017): a standard-library server on 127.0.0.1 and a plain HTML/JS page; keeps the seen state in `data/seen.json` |
+| `viewer/tests/`, `e2e/viewer.spec.ts` | pytest tests of its API and contract, and Playwright tests of the page (`e2e/start-viewer.py` serves invented items) |
 | `docs/contracts/local-store.odcs.yaml` | Contract of the item store (ODCS): the files of each item and their rules |
 
 ## Development
@@ -67,7 +70,7 @@ uv run engine/report.py <video_id> …                    # final report of a pr
 ```sh
 npm ci
 npm run check        # typecheck + tests (required before every PR)
-npm run test:e2e     # browser tests of the PWA (Playwright; PW_CHROME_PATH=<chrome> to use an installed Chrome)
+npm run test:e2e     # browser tests of the PWA and the local viewer (Playwright, needs uv; PW_CHROME_PATH=<chrome> to use an installed Chrome)
 npm run types        # regenerate worker-configuration.d.ts after changing wrangler.jsonc
 npm run dev          # local server
 ```

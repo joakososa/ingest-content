@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Ingest · visor local</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Ingest</h1>
+    <nav role="tablist" aria-label="Secciones">
+      <button role="tab" id="tab-news" data-tab="news" aria-controls="panel-news">Noticias</button>
+      <button role="tab" id="tab-talk" data-tab="talk" aria-controls="panel-talk">Charlas</button>
+      <button role="tab" id="tab-queue" data-tab="queue" aria-controls="panel-queue">Pendientes y fallidos</button>
+    </nav>
+  </header>
+  <p id="error" class="error" role="alert" hidden></p>
+  <main>
+    <section role="tabpanel" id="panel-news" aria-labelledby="tab-news" hidden></section>
+    <section role="tabpanel" id="panel-talk" aria-labelledby="tab-talk" hidden></section>
+    <section role="tabpanel" id="panel-queue" aria-labelledby="tab-queue" hidden></section>
+  </main>
+</body>
+</html>
