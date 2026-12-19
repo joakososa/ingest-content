@@ -17,15 +17,11 @@ are processed and that the summaries are useful before building the cloud app.
 | 3c-fix | Fixes from that first run on Windows: a folder held by Windows no longer stops the run (ENG-06); two tests pass on Windows paths | Done (2026-12-18, #8) |  |
 | 3c-fix2 | When YouTube does not say the video's language, the subtitles uploaded by the creator are used (one track; among several, the title's language, else English, else the first) (Joaquin, 2026-12-18) | Done (2026-12-18, #9; became ENG-10 in #10) |  |
 | 3d | MVP engine: result schemas and validator, statuses, processing again, final report (ENG-04 shape, ENG-05, ENG-06 report, ENG-07); the result file added to the contract (1.2.0) | Done (2026-12-18, #12) |  |
-| 3e | MVP engine: prompts for news and talks, `/procesar` command (ENG-03, ENG-04) | Not started | 3d: `/procesar` runs its validator and statuses. The prompts can be drafted from ENG-04 (shape of the card or sheet) while 3d is open |
-| 4 | MVP local viewer: News and Talks tabs, mark as seen, pending and failed (VIEW-01 to VIEW-06); the seen state added to the contract (1.3.0, `data/seen.json`) | In review | 3d (done) |
+| 3e | MVP engine: prompts for news and talks, `/procesar` command (ENG-03, ENG-04) | Done (2026-12-18, #13) |  |
+| 4 | MVP local viewer: News and Talks tabs, mark as seen, pending and failed (VIEW-01 to VIEW-06); the seen state added to the contract (1.3.0, `data/seen.json`) | In review (#14) | 3d (done) |
 | 5 | Joaquin runs the MVP on his PC with a real playlist; prompts tuned with use | Not started | 3e and 4; Joaquin's PC |
 | 6 | Cloud app: rename `ping`, Cloudflare setup, capture, contracts (OpenAPI, ODCS), connector | Not started | 5: the MVP validated (ADR-0015) |
 
-**Parallel work:** 3e and 4 can run at the same time once 3d is merged, and parts of them earlier: the prompts of
-3e while 3d is open, and the viewer's page with the pending and failed list (VIEW-06) now. They must not share:
-- the store contract (`docs/contracts/local-store.odcs.yaml`): 3d adds the result file and 4 the seen state, so
-  only one open PR changes it at a time, and the second bumps the version after merging `main`;
-- `engine/`: 3d and 3e both change it; 4 lives in `viewer/` and only reads the store (plus its seen state).
+**Parallel work:** only row 4 is open; 5 waits for it, and 6 for 5. Nothing can run in parallel now.
 
 Row 5 runs on Joaquin's PC: nothing else runs scripts there at the same time.

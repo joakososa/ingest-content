@@ -53,6 +53,7 @@ or result.
 
 ## VIEW-04 (cards and sheets in Spanish)
 
-The viewer shows the text the engine kept; writing it in Spanish is the prompts' job (plan row 3e, ENG-04), checked
-there and in Joaquin's runs (row 5). The viewer's own text is Spanish (`test_VIEW_01_it_serves_the_page_in_spanish`
+The viewer shows the text the engine kept; writing it in Spanish is the prompts' job (plan row 3e, ENG-04): see
+`test_VIEW_04_each_prompt_asks_for_spanish_keeping_the_original_terms` in `docs/tests/engine.md`, and Joaquin's runs
+(row 5). The viewer's own text is Spanish (`test_VIEW_01_it_serves_the_page_in_spanish`
 and the page tests above, which find every label in Spanish).
