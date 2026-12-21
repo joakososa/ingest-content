@@ -29,7 +29,8 @@ browser / Android PWA ──▶ Cloudflare Access (only Joaquin) ──▶ Worke
 ## Docs
 Working rules: [AGENTS.md](AGENTS.md). Plan: [docs/PLAN.md](docs/PLAN.md). Architecture:
 [docs/architecture.md](docs/architecture.md). ADRs: [docs/decisions/](docs/decisions/README.md). Specs:
-[docs/specs/](docs/specs/). API contract: [docs/api.md](docs/api.md). Schema: [docs/db-schema.md](docs/db-schema.md).
+[docs/specs/](docs/specs/). Contracts: [docs/contracts/](docs/contracts/) (API in OpenAPI; database and
+local item store in ODCS).
 
 ## Local MVP: engine and viewer (Python)
 
@@ -128,7 +129,8 @@ Learned building `libreta` (its PRs #8 and #11 are worked examples).
    `src/app.ts`, the MCP tools and the PWA with the system's own.
 4. Keep the **notes example** until the system's first real feature (API and MCP tools) replaces it, then remove it
    in its own PR: `src/notes.ts`, its routes in `src/app.ts`, the `ping_*` tools in `src/mcp.ts`,
-   `test/notes.test.ts`, `docs/specs/notes.md` and `docs/tests/notes.md`, its paths in the API contract, and the
+   `test/notes.test.ts`, `docs/specs/notes.md` and `docs/tests/notes.md`, its paths in `docs/contracts/openapi.yaml`, its table in
+   `docs/contracts/database.odcs.yaml`, and the
    table through a new migration (`DROP TABLE notes` is safe only while the database has no real data). **Move the
    audit rules first:** `AUD-*` live in the notes spec, so the new feature's spec must state them for its own
    entities before the notes spec goes.
