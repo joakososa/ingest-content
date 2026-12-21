@@ -156,6 +156,45 @@ def test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk():
     assert re.search(r"`title_vs_content`[^\n]*only the title", text)
 
 
+def test_VIEW_02_the_news_prompt_caps_the_number_of_facts():
+    # Given the news prompt
+    text = KINDS["news"].read_text(encoding="utf-8")
+
+    # Then a card has 12 facts at most, and repeated ones are merged instead of listed one by one
+    assert "12 facts at most" in text
+    assert "merge" in text
+
+
+def test_VIEW_03_the_talk_prompt_bounds_the_long_version_and_its_example_keeps_it():
+    # Given the talk prompt, whose versions are bounded per section in words
+    text = KINDS["talk"].read_text(encoding="utf-8")
+    bounds = {v: re.search(rf"`{v}`: (\d+) to (\d+) words", text) for v in ("short", "long")}
+    assert all(bounds.values()), bounds
+
+    # When the bounds and the example a subagent copies are compared
+    short_low, short_high = map(int, bounds["short"].groups())
+    long_low, long_high = map(int, bounds["long"].groups())
+
+    # Then a long version within them is always longer than its short one, the prompt says so,
+    # and each section of the example keeps both bounds
+    assert short_high < long_low
+    assert "never shorter than its `short`" in text
+    for section in example(KINDS["talk"])["sections"]:
+        assert short_low <= len(section["short"].split()) <= short_high
+        assert long_low <= len(section["long"].split()) <= long_high
+
+
+def test_VIEW_03_the_quality_notes_say_only_what_applies():
+    # Given the talk prompt
+    text = KINDS["talk"].read_text(encoding="utf-8")
+
+    # Then a title that delivers gets a fixed short note, an ad must be said in the talk, and a transcript problem is
+    # an error in the transcript's text, not a doubt about the metadata or something the model does not know
+    assert '"El título cumple."' in text
+    assert re.search(r"`ads`[^`]*said in the transcript", text)
+    assert re.search(r"`transcript_problems`[^`]*errors in the transcript's own text", text)
+
+
 def test_ENG_03_the_command_decides_the_kind_and_asks_joaquin_when_unclear():
     # Given the /procesar command
     text = COMMAND.read_text(encoding="utf-8")
