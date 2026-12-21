@@ -137,9 +137,12 @@ Files: `engine/tests/test_prompts.py` (the prompts in `engine/prompts/` and `.cl
 | --- | --- | --- |
 | ENG-04 | `test_ENG_04_the_example_of_each_prompt_is_a_valid_result_of_its_kind[news, talk]` | The JSON example a subagent copies is a result the engine keeps |
 | ENG-04 (VIEW-02, VIEW-03) | `test_ENG_04_each_prompt_shows_every_field_its_kind_has[news, talk]` | The example shows every field of its kind, nested ones included |
-| ENG-04 | `test_ENG_04_the_example_names_the_version_of_its_prompt[news, talk]` | The example writes the version named in the prompt's heading (`news-v2`, `talk-v2`), so each result says which prompt wrote it |
+| ENG-04 | `test_ENG_04_the_example_names_the_version_of_its_prompt[news, talk]` | The example writes the version named in the prompt's heading (e.g. `talk-v3`), so each result says which prompt wrote it |
 | VIEW-02 | `test_VIEW_02_the_news_prompt_caps_each_fact_at_30_words_and_its_example_keeps_it` | The news prompt sets a hard limit of 30 words per fact, and its example keeps it (v2, from the first run: 5 of 11 facts went over) |
 | VIEW-02 | `test_VIEW_02_the_news_prompt_keeps_who_measured_a_result` | A benchmark, test or study result keeps who ran it and how far it was checked (v2) |
+| VIEW-02 | `test_VIEW_02_the_news_prompt_caps_the_number_of_facts` | A card has 12 facts at most and repeated ones are merged (v3, from the whole playlist: one draft had 20) |
+| VIEW-03 | `test_VIEW_03_the_talk_prompt_bounds_the_long_version_and_its_example_keeps_it` | Both versions of a section have a range of words, the long one is always longer than the short one, and the example keeps both ranges (v3: some long versions were 5 times the short one, others shorter than it) |
+| VIEW-03 | `test_VIEW_03_the_quality_notes_say_only_what_applies` | A title that delivers gets a fixed short note, ads must be said in the talk, and transcript problems are errors in its text (v3) |
 | VIEW-03 | `test_VIEW_03_the_long_version_adds_reasoning_instead_of_repeating_the_short_one` | The long version of a section adds reasoning, examples and numbers, not a paraphrase of the short one (v2) |
 | VIEW-03 | `test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk` | `title_vs_content` judges only the title against the talk; filler goes in `content` (v2) |
 | VIEW-04 | `test_VIEW_04_each_prompt_asks_for_spanish_keeping_the_original_terms[news, talk]` | Both prompts ask for Spanish, keeping names, quotes, technical terms and concepts in the original language |
