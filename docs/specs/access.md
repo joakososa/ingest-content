@@ -1,23 +1,26 @@
 # Spec: Access gate (`ACC`)
 
 - Status: Proposed
-- Implements: ADR-0004 (Cloudflare Access as the gate, JWT re-checked in the Worker)
-- Tests: `test/access.test.ts`
+- Rewritten as functional requirements on 2026-12-14 (ADR-0019, Implementation details out of the specs); the
+  behavior did not change
+- Decisions: ADR-0004 (Cloudflare Access as the gate, JWT re-checked in the Worker)
+- Contract: statuses and bodies of each answer in `docs/contracts/openapi.yaml`
+- Tests: `test/access.test.ts`, recorded in `docs/tests/access.md`
 
-Applies to every request under `/api/*`. "Valid token" = a JWT in the `Cf-Access-Jwt-Assertion` header, signed
-by a key of the team's key set, issuer `https://<TEAM_DOMAIN>`, audience `POLICY_AUD`, not expired.
+Only Joaquin can use the system's API. A **valid session** is a login through the team's Cloudflare Access for this
+system's Access application, not expired, for the one allowed person.
 
 | Id | Requirement |
 | --- | --- |
-| ACC-01 | A request without the `Cf-Access-Jwt-Assertion` header is refused with **401**. |
-| ACC-02 | A token signed by a key that is not in the team's key set is refused with **401**. |
-| ACC-03 | A token whose audience is not `POLICY_AUD` (another Access application) is refused with **401**. |
-| ACC-04 | A token whose issuer is not `https://<TEAM_DOMAIN>` (another team) is refused with **401**. |
-| ACC-05 | An expired token is refused with **401**. |
-| ACC-06 | A valid token whose `email` is not `ALLOWED_EMAIL` is refused with **403**. |
-| ACC-07 | The email comparison ignores letter case and surrounding spaces. |
-| ACC-08 | **Fail closed:** if `TEAM_DOMAIN`, `POLICY_AUD` or `ALLOWED_EMAIL` is missing, empty or still a placeholder (`CHANGE-ME`), every request is refused with **500**, whatever the token. |
-| ACC-09 | Every `/api/*` response, including errors, has `Cache-Control: no-store`, so private data is never kept by the browser, the service worker or any cache in between (e.g. the back button after the session ends, or a shared device). |
-| ACC-10 | `GET /api/me` with a valid token answers **200** `{ "email": "<allowed email, lower case>" }`. |
-| ACC-11 | An unknown `/api/*` route with a valid token answers **404** `{ "error": … }`. |
-| ACC-12 | Error bodies are JSON `{ "error": "<message>" }` and never include token contents. |
+| ACC-01 | A request without an Access session is refused as not authenticated. |
+| ACC-02 | A session that was not issued by the team's Access (e.g. a forged one) is refused as not authenticated. |
+| ACC-03 | A session issued for another Access application of the team is refused as not authenticated. |
+| ACC-04 | A session issued by another Access team is refused as not authenticated. |
+| ACC-05 | An expired session is refused as not authenticated. |
+| ACC-06 | A valid session of anyone other than the allowed person is refused as forbidden. |
+| ACC-07 | The allowed person is recognized whatever the letter case of the email and any spaces around it. |
+| ACC-08 | **Fail closed:** if the system does not know who is allowed, or which Access team and application to trust (missing, empty or still a placeholder), every request is refused with a server error, whatever the session. |
+| ACC-09 | No answer of the API, errors included, may be kept by the browser, the app or any cache in between, so private data does not survive the session (e.g. the back button after logging out, or a shared device). |
+| ACC-10 | With a valid session, the API tells who is logged in: the allowed email, in lower case. |
+| ACC-11 | With a valid session, an API route that does not exist answers "not found". |
+| ACC-12 | Refusals and errors carry a short message and never reveal the contents of the session. |
