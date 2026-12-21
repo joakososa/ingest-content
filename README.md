@@ -129,9 +129,8 @@ Learned building `libreta` (its PRs #8 and #11 are worked examples).
    `src/app.ts`, the MCP tools and the PWA with the system's own.
 4. Keep the **notes example** until the system's first real feature (API and MCP tools) replaces it, then remove it
    in its own PR: `src/notes.ts`, its routes in `src/app.ts`, the `ping_*` tools in `src/mcp.ts`,
-   `test/notes.test.ts`, `docs/specs/notes.md` and `docs/tests/notes.md`, its paths in `docs/contracts/openapi.yaml`, its table in
-   `docs/contracts/database.odcs.yaml`, and the
-   table through a new migration (`DROP TABLE notes` is safe only while the database has no real data). **Move the
+   `test/notes.test.ts`, `docs/specs/notes.md` and `docs/tests/notes.md`, its paths in
+   `docs/contracts/openapi.yaml`, its table in `docs/contracts/database.odcs.yaml`, and the table through a new migration (`DROP TABLE notes` is safe only while the database has no real data). **Move the
    audit rules first:** `AUD-*` live in the notes spec, so the new feature's spec must state them for its own
    entities before the notes spec goes.
 5. Repeat "Setup" for the new database, Access application and Worker.

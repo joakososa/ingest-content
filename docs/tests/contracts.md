@@ -61,6 +61,6 @@ From the `ping` template: until the cloud stage, both describe `ping`'s Worker a
 | `database.odcs.yaml` | `test/contract-db.test.ts` | `<table>`: indexes match the contract | The created indexes and their columns equal the contract's |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | audit_log.actor accepts only the contract's values | The CHECK constraint allows exactly the contract's `enum` |
 
-Checked by hand once (2026-12-13), to see that the tests fail for the right reason: adding a required field to
+Checked by hand once in `ping` (2026-12-13), to see that the tests fail for the right reason: adding a required field to
 `Note`, documenting a status nobody returns, changing the default of `notes.version` and swapping the columns of
 an index each made the matching test fail.
