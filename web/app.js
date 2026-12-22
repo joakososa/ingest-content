@@ -1,4 +1,4 @@
-// Ping PWA. Plain JS, no build step. Patterns here are the template for every system:
+// Ingest-Content PWA. Plain JS, no build step. Patterns here are the template for every system:
 // - data comes from /api (behind Cloudflare Access), refreshed on open and whenever the app comes back to the front;
 // - own changes show at once (optimistic) and are sent with the version they read (409 = changed elsewhere);
 // - new notes created offline wait in a local queue and are sent when the connection returns;
@@ -11,8 +11,8 @@ const noteTemplate = $("#note-template");
 const form = $("#new-note");
 const input = $("#new-note-text");
 
-const CACHE_KEY = "ping.notes";
-const PENDING_KEY = "ping.pending";
+const CACHE_KEY = "ingest.notes";
+const PENDING_KEY = "ingest.pending";
 
 let notes = [];
 let editingId = null;

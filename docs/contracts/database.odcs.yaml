@@ -1,23 +1,25 @@
-# Database contract of ping (D1 `ping`), in ODCS (Open Data Contract Standard) v3.2.0: the schema and its rules,
-# no SLAs (ADR-0014). A primary key counts as required. The migrations in `migrations/` create the database; `test/contract-db.test.ts` applies them
-# and checks that the real schema matches this file, and that this file is valid ODCS.
+# Database contract of ingest-content (D1 `ingest-content`), still with the notes example of the template: the tables
+# of the first delivery are drafted in `app/database.odcs.yaml`. In ODCS (Open Data Contract Standard) v3.2.0: the
+# schema and its rules, no SLAs (ADR-0014). A primary key counts as required. The migrations in `migrations/` create
+# the database; `test/contract-db.test.ts` applies them and checks that the real schema matches this file, and that
+# this file is valid ODCS.
 apiVersion: v3.2.0
 kind: DataContract
-id: ping-d1
-name: ping
+id: ingest-content-d1
+name: ingest-content
 version: 1.0.0
 status: active
 description:
   purpose: Notes of the stage-1 proof system and template, plus the audit log every system inherits.
   usage: >-
-    Written and read only by the ping Worker (HTTP API and MCP connector). Names in English (ADR-0010). Migrations
+    Written and read only by the Worker (HTTP API). Names in English (ADR-0010). Migrations
     are append-only: never edit one that has been deployed; add a new one. Migrations run on every deploy
     (ADR-0008).
   limitations: Throwaway data only. No hard deletes (ADR-0006).
 servers:
-  - server: ping
+  - server: ingest-content
     type: custom
-    description: Cloudflare D1 database `ping`, bound to the Worker as `DB`.
+    description: Cloudflare D1 database `ingest-content`, bound to the Worker as `DB`.
 schema:
   - name: notes
     physicalName: notes
@@ -103,7 +105,7 @@ schema:
         required: true
         enum:
           - { value: pwa, description: "The PWA, through the HTTP API" }
-          - { value: mcp, description: "Claude, through the MCP connector" }
+          - { value: mcp, description: "Not used in this app (ADR-0022); kept from the template" }
           - { value: script, description: "A one-off script run by hand (e.g. an import)" }
         description: Who made the change. Enforced by a CHECK constraint.
       - name: operation

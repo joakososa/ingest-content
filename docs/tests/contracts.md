@@ -44,7 +44,8 @@ tests above now look only at the objects with a `filePresence` rule, since `seen
 
 ## HTTP API and D1 database (`openapi.yaml`, `database.odcs.yaml`)
 
-From the `ping` template: until the cloud stage, both describe `ping`'s Worker and notes example.
+Both still describe the notes example of the `ping` template; the drafts of this app's contracts are in
+`docs/contracts/app/` (row 6d of `docs/PLAN.md`).
 
 | Contract | File | Test | What it proves |
 | --- | --- | --- | --- |
@@ -53,7 +54,6 @@ From the `ping` template: until the cloud stage, both describe `ping`'s Worker a
 | `openapi.yaml` | `test/contract-api.test.ts` | POST /api/notes: 201, 200, 400, 409, 401, 403 and 500 match the contract | Same for creating: new, repeated, conflicting, invalid and refused |
 | `openapi.yaml` | `test/contract-api.test.ts` | PATCH /api/notes/{id}: 200, 400, 404, 409, 401, 403 and 500 match the contract | Same for updating: current, stale and missing version, unknown note, refused |
 | `openapi.yaml` | `test/contract-api.test.ts` | an unknown /api route: 404 and 401 match the contract | Unknown routes answer as documented |
-| `openapi.yaml` | `test/contract-api.test.ts` | /mcp: POST 200, 401, 403, 500 and GET/DELETE 405 match the contract | The connector's HTTP answers match the contract |
 | `openapi.yaml` | `test/contract-api.test.ts` | every documented answer is exercised by a scenario above | The contract documents nothing that the tests do not check |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | the contract is valid ODCS v3.2.0 | The file validates against the official ODCS JSON Schema (`test/schemas/`) |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | the migrations create exactly the tables of the contract | No table is missing from either side |
@@ -64,3 +64,13 @@ From the `ping` template: until the cloud stage, both describe `ping`'s Worker a
 Checked by hand once in `ping` (2026-12-13), to see that the tests fail for the right reason: adding a required field to
 `Note`, documenting a status nobody returns, changing the default of `notes.version` and swapping the columns of
 an index each made the matching test fail.
+
+## Deploy configuration (`wrangler.jsonc`)
+
+Not a contract, but the same idea: what a merge to `main` deploys is checked before it does.
+
+| Decision | File | Test | What it proves |
+| --- | --- | --- | --- |
+| ADR-0002 | `test/deploy-config.test.ts` | ADR-0002 the Worker, its address and its database are ingest-content's, never ping's | A deploy of this repo cannot touch `ping` |
+| ADR-0008 | `test/deploy-config.test.ts` | ADR-0008 workers.dev and preview URLs, which would bypass Access, are off | Only the custom domain, behind Access, serves the app |
+| ADR-0022 | `test/deploy-config.test.ts` | ADR-0022 only the API runs the Worker: there is no MCP endpoint | `/mcp` is not routed to the Worker |

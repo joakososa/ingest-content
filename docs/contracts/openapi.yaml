@@ -1,16 +1,17 @@
-# HTTP contract of ping (ADR-0014). `test/contract-api.test.ts` calls every operation, checks that each answer's
+# HTTP contract of ingest-content (ADR-0014), still with the notes example of the template: the API of the first
+# delivery is drafted in `app/openapi.yaml`. `test/contract-api.test.ts` calls every operation, checks that each answer's
 # status is documented here and that its body matches the schema, and that every documented answer is exercised.
 openapi: 3.1.0
 info:
-  title: ping
+  title: ingest-content
   version: 1.0.0
   description: >-
-    Private API of the stage-1 proof system and template. Behind Cloudflare Access: the browser or the MCP client
+    Private API of ingest-content. Behind Cloudflare Access: the browser
     sends the Access session and Access adds `Cf-Access-Jwt-Assertion`, which the Worker verifies again (ADR-0004,
     Cloudflare Access as the gate, JWT re-checked in the Worker). JSON in and out; names in English (ADR-0010).
     Every response, errors included, has `Cache-Control: no-store`.
 servers:
-  - url: https://ping.joakososa.dev
+  - url: https://ingest.joakososa.dev
 security:
   - access: []
 
@@ -120,40 +121,6 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
-  /mcp:
-    post:
-      operationId: mcp
-      summary: MCP connector (ADR-0013)
-      description: >-
-        MCP Streamable HTTP, stateless: one JSON-RPC 2.0 message per POST, a plain JSON answer, no `Mcp-Session-Id`.
-        Tools and their behavior: `docs/specs/mcp.md`. Tool errors are results with `isError: true`; an unknown tool
-        is a JSON-RPC error. Reached by Claude through Access Managed OAuth, which forwards the same JWT.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/JsonRpcRequest" }
-      responses:
-        "200":
-          description: The JSON-RPC answer.
-          headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/JsonRpcResponse" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "500": { $ref: "#/components/responses/NotConfigured" }
-    get:
-      operationId: mcpGet
-      summary: Not supported (no SSE stream)
-      responses:
-        "405": { $ref: "#/components/responses/MethodNotAllowed" }
-    delete:
-      operationId: mcpDelete
-      summary: Not supported (no sessions to close)
-      responses:
-        "405": { $ref: "#/components/responses/MethodNotAllowed" }
-
 components:
   securitySchemes:
     access:
@@ -193,30 +160,6 @@ components:
       properties:
         error: { type: string }
         current: { $ref: "#/components/schemas/Note" }
-    JsonRpcRequest:
-      type: object
-      required: [jsonrpc, method]
-      properties:
-        jsonrpc: { const: "2.0" }
-        id: { type: [string, integer] }
-        method: { type: string }
-        params: { type: object }
-    JsonRpcResponse:
-      type: object
-      required: [jsonrpc]
-      properties:
-        jsonrpc: { const: "2.0" }
-        id: { type: [string, integer, "null"] }
-        result: { type: object }
-        error:
-          type: object
-          required: [code, message]
-          properties:
-            code: { type: integer }
-            message: { type: string }
-      oneOf:
-        - required: [result]
-        - required: [error]
 
   responses:
     NoteResponse:
@@ -257,12 +200,6 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Conflict" }
-    MethodNotAllowed:
-      description: Method not supported on this path.
-      headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
     NotConfigured:
       description: Access is not configured on the Worker (fails closed), or an unexpected error.
       headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }

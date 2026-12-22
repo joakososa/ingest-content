@@ -1,6 +1,7 @@
 # ADR-0005: Optimistic concurrency with an integer `version`
 
 - Status: Accepted (2026-11-26)
+- Amended by ADR-0021-reading-state-apart-from-the-content.md: the reading state is written without `version`
 - Date: 2026-11-24
 
 ## Context

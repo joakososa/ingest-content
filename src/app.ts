@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { JWTVerifyGetKey } from "jose";
 import { requireAccess, type AccessBindings, type AccessIdentity } from "./core/access";
-import { handleMcp } from "./mcp";
 import { createNote, listNotes, updateNote, type Note, type Result } from "./notes";
 
 export interface Bindings extends AccessBindings {
@@ -34,17 +33,6 @@ export function createApp(deps: AppDeps) {
     c.header("Cache-Control", "no-store");
   });
   app.use("/api/*", requireAccess<Bindings>(deps.getKeyFor));
-
-  // The MCP connector (docs/specs/mcp.md) is private in the same way: same no-store header (MCP-02) and the same
-  // Access gate (MCP-01). Claude reaches it through Access Managed OAuth, which forwards the same JWT (ADR-0013).
-  app.use("/mcp", async (c, next) => {
-    await next();
-    c.header("Cache-Control", "no-store");
-  });
-  app.use("/mcp", requireAccess<Bindings>(deps.getKeyFor));
-  app.post("/mcp", (c) => handleMcp(c.req.raw, c.env.DB));
-  // Stateless: no SSE stream to open (GET) and no session to close (DELETE) (MCP-04).
-  app.all("/mcp", (c) => c.json({ error: "Method not allowed" }, 405, { Allow: "POST" }));
 
   const reply = (c: { json: (body: unknown, status?: number) => Response }, result: Result<Note>, okStatus = 200) => {
     if (result.ok) return c.json(result.value, result.created ? 201 : okStatus);

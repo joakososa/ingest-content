@@ -1,6 +1,7 @@
 # ADR-0013: MCP connector authenticated by Access Managed OAuth
 
 - Status: Accepted (2026-11-29)
+- Amended by ADR-0022-no-mcp-connector-in-the-first-delivery.md: this app has no connector for now
 - Date: 2026-11-29
 
 ## Context

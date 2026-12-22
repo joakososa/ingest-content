@@ -1,6 +1,6 @@
 # ADR-0022: No MCP connector in the first delivery
 
-- Status: Proposed
+- Status: Accepted (2026-12-22)
 - Date: 2026-12-22
 
 ## Context

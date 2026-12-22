@@ -1,4 +1,4 @@
-// Data access for `notes`. Shared by the HTTP API (actor "pwa") and the MCP tools (actor "mcp").
+// Data access for `notes`. Used by the HTTP API (actor "pwa").
 
 import { auditIfChanged, type Actor } from "./core/audit";
 
