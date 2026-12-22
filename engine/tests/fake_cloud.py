@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import threading
+import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -63,7 +64,7 @@ class FakeCloud:
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self._server.server_port}"
-        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+        threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
 
     def close(self) -> None:
         self._server.shutdown()
@@ -74,7 +75,10 @@ class FakeCloud:
     def browser(self, url: str) -> None:
         """Opens the login page and logs in at once, as `webbrowser.open` followed by Joaquin's login."""
         if self.login_answer != "ignore":
-            urllib.request.urlopen(url, timeout=5).read()
+            try:
+                urllib.request.urlopen(url, timeout=5).read()
+            except urllib.error.HTTPError:
+                pass  # a browser shows the error page and that is all
 
     def expire_logins(self) -> None:
         """What happens after 30 days: no permission works any more."""

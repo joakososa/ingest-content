@@ -10,6 +10,7 @@ dependencies = [
     "deno>=2.9.9",                  # the JS runtime yt-dlp uses by default; the wheel brings the binary
     "langdetect>=1.0.9",
     "jsonschema>=4.26.0",
+    "keyring>=25",                  # keeps the login of engine/send.py in the Windows Credential Manager (ADR-0020)
 ]
 
 [dependency-groups]

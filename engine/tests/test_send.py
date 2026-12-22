@@ -50,7 +50,7 @@ def add_item(data_dir: Path, video_id: str, result: dict | None, *, written_at: 
 def run(data_dir: Path, cloud: FakeCloud, vault: MemoryVault, *, wait: float = 5) -> send.Report:
     """What the command does, with the fake app, vault and browser."""
     login = access_login.AccessLogin(cloud.url, vault=vault, open_browser=cloud.browser, wait=wait)
-    return send.send_results(data_dir, cloud.url, login)
+    return send.send_results(data_dir, login)
 
 
 # --- What is sent ----------------------------------------------------------------------------------------------------
