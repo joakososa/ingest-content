@@ -158,7 +158,7 @@ def test_VIEW_02_the_news_prompt_caps_the_number_of_facts():
 def test_VIEW_03_the_talk_prompt_bounds_each_section_and_asks_for_no_long_version():
     # Given the talk prompt, which bounds each section in words
     text = KINDS["talk"].read_text(encoding="utf-8")
-    bounds = re.search(r"`short`: (\d+) to (\d+) words", text)
+    bounds = re.search(r"`short`: (\d+)\s+to (\d+) words", text)
     assert bounds
 
     # When the example a subagent copies is compared with them

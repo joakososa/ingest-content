@@ -28,12 +28,12 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["t", "title", "short", "long"],
+        "required": ["t", "title", "short"],
         "properties": {
           "t": {"$ref": "#/$defs/second"},
           "title": {"$ref": "#/$defs/text"},
           "short": {"$ref": "#/$defs/text"},
-          "long": {"$ref": "#/$defs/text"}
+          "long": {"$ref": "#/$defs/text", "description": "Only in sheets from before talk-v3; no longer written or shown."}
         },
         "additionalProperties": false
       }

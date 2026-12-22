@@ -45,7 +45,7 @@ or result.
 | VIEW-02 | `VIEW-02 a news card shows the video's data, the summary and the facts with links to their second` | Title linked to the video, channel, date, duration, summary and facts; each fact opens the video at its second, in a new tab |
 | VIEW-02 | `VIEW-02 text from the store is shown as text, never as markup` | A title with HTML is shown as written; no element is made from it |
 | VIEW-03 | `VIEW-03 a talk sheet shows its header, thesis, argument in order and quality` | Header with speakers and type, thesis, sections in order with links to their second, the five parts of quality with sponsor timestamps, and nothing else (no verdict, actions or "for you") |
-| VIEW-03 | `VIEW-03 the longer version of each section starts collapsed and opens on demand` | Every longer version starts hidden; "Ver más" opens only that one |
+| VIEW-03 | `VIEW-03 a sheet kept with longer versions shows only the paragraph of each section` | The longer version of an older sheet is not on the page, and there is no "Ver más" |
 | VIEW-05 | `VIEW-05 an item marked as seen leaves its tab, also in another browser` | "Marcar como visto" removes it from the tab, and a fresh browser with no shared storage does not show it either |
 | VIEW-05 | `VIEW-05 Ver vistos shows the seen items and lets Joaquin unmark them` | "Ver vistos" lists the seen items; "Desmarcar" brings one back to its tab |
 | VIEW-06 | `VIEW-06 Pendientes y fallidos lists the pending items and the failed ones with their reason` | Pending items by title with why their result was refused; failed ones (by id when there is no title) with their reason |
