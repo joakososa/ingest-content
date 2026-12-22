@@ -247,7 +247,7 @@ describe("TALK-08 a talk processed again", () => {
     expect((await getTalk(id)).kept).toMatchObject([{ t: 100, title: "Desarrollo" }]);
     expect((await keptGroup(id))!.sections).toHaveLength(1);
     // And its marks still work
-    expect((await keep(id, 100, true, true)).body.kept[0].watchedAt).not.toBeNull();
+    expect((await keep(id, 100, true, true)).body.kept[0]).toMatchObject({ title: "Desarrollo", watchedAt: expect.any(String) });
     expect((await keep(id, 100, false)).body.kept).toEqual([]);
   });
 
