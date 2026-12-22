@@ -105,4 +105,24 @@ describe("Database contract (docs/contracts/database.odcs.yaml)", () => {
     for (const { value } of actor.enum!) await expect(insert(value)).resolves.toBeTruthy();
     await expect(insert("otro")).rejects.toThrow();
   });
+
+  for (const [table, column, insert] of [
+    ["items", "kind", "INSERT INTO items VALUES ('ctr-' || ?1, ?1, 'u', 't', 'c', 'd', 1, 'a', '{}', 'w', 'c', 'u')"],
+    ["reading", "status", "INSERT INTO reading VALUES ('ctr-' || ?1, ?1, 0, 'u')"],
+  ] as const) {
+    it(`${table}.${column} accepts only the contract's values`, async () => {
+      // Given the allowed values of the contract
+      const property = contract.schema.find((t) => t.physicalName === table)!.properties.find((p) => p.name === column)!;
+      const parent = "INSERT OR IGNORE INTO items VALUES ('ctr-' || ?1, 'news', 'u', 't', 'c', 'd', 1, 'a', '{}', 'w', 'c', 'u')";
+      const write = async (value: string) => {
+        if (table === "reading") await env.DB.prepare(parent).bind(value).run();
+        return env.DB.prepare(insert).bind(value).run();
+      };
+      // When a row is written with each allowed value and with another one
+      // Then the allowed ones are stored and the other one is refused
+      for (const { value } of property.enum!) await expect(write(value)).resolves.toBeTruthy();
+      await expect(write("otro")).rejects.toThrow();
+      await env.DB.batch(["reading WHERE item_id", "items WHERE id"].map((t) => env.DB.prepare(`DELETE FROM ${t} LIKE 'ctr-%'`)));
+    });
+  }
 });
