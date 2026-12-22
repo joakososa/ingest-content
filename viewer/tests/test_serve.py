@@ -111,7 +111,7 @@ def test_VIEW_03_a_ready_talk_item_comes_with_its_sheet(data_dir, viewer):
     # When the viewer lists it
     item = viewer.item(TALK)
 
-    # Then it carries the whole sheet: speakers, type, thesis, sections with short and long text, and quality
+    # Then it carries the whole sheet: speakers, type, thesis, sections with their text, and quality
     # (dated by the engine when it kept it: contract 1.3.1)
     assert item["result"] == {**sheet, "written_at": "2026-12-02T10:00:00+00:00"}
 

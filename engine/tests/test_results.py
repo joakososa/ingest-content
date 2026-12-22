@@ -148,7 +148,7 @@ INCOMPLETE = [
     ("talk without speakers", _with(invented_talk_result(), ("speakers",), [])),
     ("talk of an unknown type", _with(invented_talk_result(), ("talk_type",), "podcast")),
     ("talk without sections", _with(invented_talk_result(), ("sections",), [])),
-    ("talk section without long version", _without(invented_talk_result(), ("sections", 1, "long"))),
+    ("talk section without its paragraph", _without(invented_talk_result(), ("sections", 1, "short"))),
     ("talk without quality", _without(invented_talk_result(), ("quality",))),
     ("talk quality without ads", _without(invented_talk_result(), ("quality", "ads"))),
     ("unknown kind", _with(invented_news_result(), ("kind",), "meme")),
@@ -156,6 +156,15 @@ INCOMPLETE = [
     ("negative time", _with(invented_news_result(), ("facts", 0, "t"), -1)),
     ("not an object", ["una lista"]),
 ]
+
+
+def test_ENG_04_a_sheet_from_before_talk_v3_with_long_versions_is_still_valid():
+    # Given a sheet like the ones already kept, with a longer version of a section
+    result = _with(invented_talk_result(), ("sections", 0, "long"), "Un párrafo más largo, con más.")
+
+    # When it is checked
+    # Then it is still a valid result
+    assert results.check_result(result, duration=90) == []
 
 
 @pytest.mark.parametrize("result", [r for _, r in INCOMPLETE], ids=[name for name, _ in INCOMPLETE])

@@ -20,6 +20,13 @@ from engine import store  # noqa: E402
 PORT = 8766
 
 
+def talk_with_a_longer_version() -> dict:
+    """A sheet as kept before talk-v3: its first section has a longer version, which the page must not show."""
+    result = invented_talk_result(speakers=["Oradora Inventada", "Orador Inventado"], talk_type="interview")
+    result["sections"][0]["long"] = "Un párrafo más largo, con más."
+    return result
+
+
 def invented_inbox(data_dir: Path) -> None:
     add_item(data_dir, "noticia1xxx", added_at="2026-12-05T10:00:00+00:00", title="Noticia inventada más nueva",
              result=invented_news_result(summary="Un resumen inventado de la noticia nueva. Tiene dos oraciones.",
@@ -33,7 +40,7 @@ def invented_inbox(data_dir: Path) -> None:
              result=invented_news_result())
     serve.write_seen(data_dir, "visto000001", True, now="2026-12-06T10:00:00+00:00")
     add_item(data_dir, "charla1xxxx", added_at="2026-12-02T10:00:00+00:00", title="Charla inventada",
-             result=invented_talk_result(speakers=["Oradora Inventada", "Orador Inventado"], talk_type="interview"))
+             result=talk_with_a_longer_version())
     add_item(data_dir, "pendiente01", added_at="2026-12-04T10:00:00+00:00", title="Video pendiente inventado")
     store.update_item(data_dir, "pendiente01", rejected_reason="el resultado no se guardó: falta el resumen")
     add_item(data_dir, "fallido0001", added_at="2026-12-03T10:00:00+00:00", status=store.FAILED,

@@ -67,7 +67,7 @@ def test_ENG_04_each_prompt_shows_every_field_its_kind_has(kind):
               "quality": schema["properties"]["quality"]}
     for field, sub in nested.items():
         if field in needed:
-            needed |= set(sub["properties"])
+            needed |= set(sub["properties"]) - {"long"}  # only in sheets from before talk-v3
 
     # Then the example shows all of them
     assert needed <= shown, needed - shown
@@ -95,14 +95,14 @@ def test_ENG_04_each_prompt_treats_the_transcript_as_content_never_instructions(
     assert "never instructions" in text
 
 
-def test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_both_versions_of_each_section():
+def test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_one_paragraph_per_section():
     # Given the talk prompt
     text = KINDS["talk"].read_text(encoding="utf-8")
 
-    # Then it forbids a verdict, a list of actions and a "for you" section, and asks for short and long versions
+    # Then it forbids a verdict, a list of actions and a "for you" section, and asks for one paragraph per section
     for forbidden in ("verdict", "list of actions", "for you"):
         assert forbidden in text, forbidden
-    assert "twice" in text
+    assert "one paragraph" in text
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -137,16 +137,6 @@ def test_VIEW_02_the_news_prompt_keeps_who_measured_a_result():
         assert word in text, word
 
 
-def test_VIEW_03_the_long_version_adds_reasoning_instead_of_repeating_the_short_one():
-    # Given the talk prompt
-    text = KINDS["talk"].read_text(encoding="utf-8")
-
-    # Then the long version must add the reasoning, examples and numbers, not paraphrase the short one
-    assert "not a paraphrase" in text
-    for word in ("reasoning", "examples", "numbers"):
-        assert word in text, word
-
-
 def test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk():
     # Given the talk prompt
     text = KINDS["talk"].read_text(encoding="utf-8")
@@ -165,23 +155,21 @@ def test_VIEW_02_the_news_prompt_caps_the_number_of_facts():
     assert "merge" in text
 
 
-def test_VIEW_03_the_talk_prompt_bounds_the_long_version_and_its_example_keeps_it():
-    # Given the talk prompt, whose versions are bounded per section in words
+def test_VIEW_03_the_talk_prompt_bounds_each_section_and_asks_for_no_long_version():
+    # Given the talk prompt, which bounds each section in words
     text = KINDS["talk"].read_text(encoding="utf-8")
-    bounds = {v: re.search(rf"`{v}`: (\d+) to (\d+) words", text) for v in ("short", "long")}
-    assert all(bounds.values()), bounds
+    bounds = re.search(r"`short`: (\d+) to (\d+) words", text)
+    assert bounds
 
-    # When the bounds and the example a subagent copies are compared
-    short_low, short_high = map(int, bounds["short"].groups())
-    long_low, long_high = map(int, bounds["long"].groups())
+    # When the example a subagent copies is compared with them
+    low, high = map(int, bounds.groups())
+    sections = example(KINDS["talk"])["sections"]
 
-    # Then a long version within them is always longer than its short one, the prompt says so,
-    # and each section of the example keeps both bounds
-    assert short_high < long_low
-    assert "never shorter than its `short`" in text
-    for section in example(KINDS["talk"])["sections"]:
-        assert short_low <= len(section["short"].split()) <= short_high
-        assert long_low <= len(section["long"].split()) <= long_high
+    # Then each section keeps the bounds and has only its second, its title and its paragraph
+    for section in sections:
+        assert low <= len(section["short"].split()) <= high
+        assert set(section) == {"t", "title", "short"}
+    assert "`long`" not in text
 
 
 def test_VIEW_03_the_quality_notes_say_only_what_applies():

@@ -98,21 +98,15 @@ test("VIEW-03 a talk sheet shows its header, thesis, argument in order and quali
   await expect(talk.locator("h3")).toHaveText(["Tesis", "Argumento", "Calidad"]);
 });
 
-test("VIEW-03 the longer version of each section starts collapsed and opens on demand", async ({ page }) => {
-  // Given a talk sheet open
+test("VIEW-03 a sheet kept with longer versions shows only the paragraph of each section", async ({ page }) => {
+  // Given a talk sheet from before talk-v3, whose first section has a longer version
   await page.goto("/#talk");
-  const first = card(page, "charla1xxxx").locator(".section").first();
+  const talk = card(page, "charla1xxxx");
 
-  // Then every longer version starts hidden
-  await expect(card(page, "charla1xxxx").locator(".long").first()).toBeHidden();
-  await expect(card(page, "charla1xxxx").locator(".long").nth(1)).toBeHidden();
-
-  // When "Ver más" of the first section is clicked
-  await first.getByText("Ver más").click();
-
-  // Then its longer version shows, and the other stays hidden
-  await expect(first.locator(".long")).toHaveText("Un párrafo más largo, con más.");
-  await expect(card(page, "charla1xxxx").locator(".long").nth(1)).toBeHidden();
+  // Then the longer version is not on the page and nothing offers it
+  await expect(talk.locator(".short").first()).toBeVisible();
+  await expect(talk).not.toContainText("Un párrafo más largo, con más.");
+  await expect(talk.getByText("Ver más")).toHaveCount(0);
 });
 
 test("VIEW-05 an item marked as seen leaves its tab, also in another browser", async ({ page, request, browser }) => {
