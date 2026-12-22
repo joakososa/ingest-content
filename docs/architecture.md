@@ -40,5 +40,7 @@ Downloads and the subagents' writing are checked by Joaquin's runs, not in CI.
 
 ## Later: cloud app
 Built from the `ping` template after the MVP (ADR-0015): Worker + D1 behind Cloudflare Access, PWA with the
-Android share target, MCP connector (ADR-0002 to ADR-0013). Until then that code is `ping`'s, untouched; how the
-engine talks to the cloud app is decided in its own ADR.
+Android share target, MCP connector (ADR-0002 to ADR-0013). Until then that code is `ping`'s, untouched, and so
+are its contracts: [`contracts/openapi.yaml`](contracts/openapi.yaml) (HTTP API and MCP endpoint) and
+[`contracts/database.odcs.yaml`](contracts/database.odcs.yaml) (D1 schema), each checked by a contract test
+(`test/contract-*.test.ts`). How the engine talks to the cloud app is decided in its own ADR.
