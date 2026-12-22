@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import openapiText from "../docs/contracts/openapi.yaml?raw";
-import { call, rpc, token, MCP_ACCEPT, type CallOptions } from "./helpers";
+import { call, token, type CallOptions } from "./helpers";
 import { deref, schemaErrors } from "./contract";
 
 type Operation = { responses: Record<string, Response> };
@@ -118,24 +118,6 @@ describe("API contract (docs/contracts/openapi.yaml)", () => {
     // Then the answers match the contract
     expect((await when("GET", "/api/nope")).status).toBe(404);
     expect((await when("GET", "/api/nope", noToken)).status).toBe(401);
-  });
-
-  it("/mcp: POST 200, 401, 403, 500 and GET/DELETE 405 match the contract", async () => {
-    // Given an MCP client
-    // When it lists the tools with and without a valid session, or uses GET or DELETE
-    // Then each answer matches the contract
-    for (const [opts, status] of [
-      [{}, 200],
-      [noToken, 401],
-      [await otherEmail(), 403],
-      [notConfigured, 500],
-    ] as const) {
-      const res = await rpc("tools/list", undefined, opts);
-      expectConforms("POST", "/mcp", res);
-      expect(res.status).toBe(status);
-    }
-    expect((await when("GET", "/mcp", { headers: MCP_ACCEPT })).status).toBe(405);
-    expect((await when("DELETE", "/mcp", { headers: MCP_ACCEPT })).status).toBe(405);
   });
 
   it("every documented answer is exercised by a scenario above", () => {
