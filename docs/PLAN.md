@@ -12,7 +12,7 @@ are processed and that the summaries are useful before building the cloud app.
 | 2 | MVP specs (`ENG-*` engine, `VIEW-*` local viewer), ADRs 0015–0017, `docs/architecture.md` | Done (2026-12-14, #2) |  |
 | 2b | ENG-09 (import the prototype's transcripts) and ADR-0018 | Done (2026-12-14, #3) |  |
 | 2c | Contracts of the template's Worker, from `ping` #18: OpenAPI for the API and ODCS for the database, with contract tests (replace `docs/api.md` and `docs/db-schema.md`) | Done (2026-12-21, #18) |  |
-| 2d | Template specs (`ACC`, `MCP`, `NOTE`/`AUD`, `PWA`) as functional requirements, from `ping` #19 (ADR-0019) | In review | 2c (done) |
+| 2d | Template specs (`ACC`, `MCP`, `NOTE`/`AUD`, `PWA`) as functional requirements, from `ping` #19 (ADR-0019) | Done (2026-12-22, #20) |  |
 | 3a | MVP engine, base: `engine/` with `uv` and pytest in CI, the local item store, import from the prototype (ENG-09, ENG-08) | Done (2026-12-15, #4) |  |
 | 3b | Contract of the local item store (`docs/contracts/local-store.odcs.yaml`, ODCS) with its contract test | Done (2026-12-18, #5) |  |
 | 3c | MVP engine: load a playlist and keep its progress, download transcripts and metadata with `yt-dlp` (ENG-01, ENG-02, ENG-06 failures) | Done (2026-12-18, #7); tried on Joaquin's PC the same day |  |
@@ -21,10 +21,15 @@ are processed and that the summaries are useful before building the cloud app.
 | 3d | MVP engine: result schemas and validator, statuses, processing again, final report (ENG-04 shape, ENG-05, ENG-06 report, ENG-07); the result file added to the contract (1.2.0) | Done (2026-12-18, #12) |  |
 | 3e | MVP engine: prompts for news and talks, `/procesar` command (ENG-03, ENG-04) | Done (2026-12-18, #13) |  |
 | 4 | MVP local viewer: News and Talks tabs, mark as seen, pending and failed (VIEW-01 to VIEW-06); the seen state added to the contract (1.3.0, `data/seen.json`) | Done (2026-12-19, #14) | 3d (done) |
-| 5 | Joaquin runs the MVP on his PC with a real playlist; prompts tuned with use | In progress: the whole playlist processed 2026-12-19 (47 ready, 1 without subtitles); Joaquin finds the summaries useful (2026-12-21). Fixes from use: #15, #16, prompts v2 (#17), prompts v3 and no longer version in the sheets (contract 1.4.0, #19) in review | 3e and 4 (done); Joaquin's PC |
-| 6 | Cloud app: rename `ping`, Cloudflare setup, capture, contracts (OpenAPI, ODCS), connector | In progress: requirements agreed in the chat (2026-12-21), first reading, then capture; specs next | The MVP validated (ADR-0015), done 2026-12-21 |
+| 5 | Joaquin runs the MVP on his PC with a real playlist; prompts tuned with use | Done (2026-12-22): the whole playlist processed (47 ready, 1 without subtitles); Joaquin finds the summaries useful (2026-12-21). Fixes from use: #15, #16, prompts v2 (#17), prompts v3 and no longer version in the sheets (contract 1.4.0, #19) | 3e and 4 (done) |
+| 6a | Cloud app, first delivery (reading): specs `TALK`, `NEWS`, `SYNC` | In review | — |
+| 6b | Design of the first delivery: ADRs (how the engine sends results, how reading progress is kept), contracts (OpenAPI, ODCS), architecture | Not started | 6a |
+| 6c | Rename `ping` to `ingest-content` in the Worker and the PWA, Cloudflare setup | Not started | A name for the subdomain; the setup steps only Joaquin can do in Cloudflare |
+| 6d | API and database: items, progress, kept sections (`TALK`, `NEWS`, `SYNC`) | Not started | 6b, 6c (the rename) |
+| 6e | PWA: Noticias, Charlas one section at a time, Para ver | Not started | 6b; 6d to be used for real |
+| 6f | Engine: send the results, and the first upload of the ones already processed (`SYNC`) | Not started | 6d deployed; Joaquin's PC |
+| 7 | Second delivery (capture): share a video from YouTube on Android (`CAP`), specs first | Not started | 6e, 6f |
 
-**Parallel work:** rows 5 and 6 can run at the same time: 5 touches `engine/` and `/procesar`, 6 the Worker and the
-PWA. They share the result's shape (`docs/contracts/local-store.odcs.yaml`), so a change to it is agreed first.
-
-Row 5 runs on Joaquin's PC: nothing else runs scripts there at the same time.
+**Parallel work:** 6b and 6c can run at the same time (docs against the Worker's names and Cloudflare). Once 6b is
+merged, 6d, 6e and the code of 6f can too: they share only the contracts, so a change to them is agreed first. 6f runs
+on Joaquin's PC: nothing else runs scripts there at the same time.
