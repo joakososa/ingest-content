@@ -12,7 +12,7 @@
 
 | Id | Requirement |
 | --- | --- |
-| PWA-01 | **Installable on Android.** Chrome offers "Install app" for the site; once installed, Ping has its own icon on the home screen and opens full screen, like a native app, without Chrome's address bar. |
+| PWA-01 | **Installable on Android.** Chrome offers "Install app" for the site; once installed, the app has its own icon on the home screen and opens full screen, like a native app, without Chrome's address bar. |
 | PWA-02 | On open, the notes seen last time appear at once (saved on the device), and then the list is refreshed from the server. |
 | PWA-03 | The list is refreshed every time the app comes back to the front, and when the connection returns. |
 | PWA-04 | A new note appears immediately, marked "Pendiente de envío" until the server confirms it. |

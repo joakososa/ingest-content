@@ -1,6 +1,6 @@
 # ADR-0021: Reading state apart from the content, matched by the second of the video
 
-- Status: Proposed
+- Status: Accepted (2026-12-22)
 - Date: 2026-12-22
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-0020: The engine sends its results with Access Managed OAuth
 
-- Status: Proposed
+- Status: Accepted (2026-12-22)
 - Date: 2026-12-22
 
 ## Context

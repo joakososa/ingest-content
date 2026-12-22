@@ -1,7 +1,7 @@
 {
-  "name": "Ping",
-  "short_name": "Ping",
-  "description": "Sistema de prueba: Worker + D1 detrás de Cloudflare Access.",
+  "name": "Ingest",
+  "short_name": "Ingest",
+  "description": "Noticias y charlas de YouTube, resumidas para leer.",
   "lang": "es",
   "start_url": "/",
   "scope": "/",

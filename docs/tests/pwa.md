@@ -6,7 +6,7 @@ every push against the test-only server `e2e/worker.ts`, which runs the real app
 
 | Requirement | Test | What it proves |
 | --- | --- | --- |
-| PWA-01: installable on Android | `PWA-01 has what Chrome needs to offer installing it` | Manifest has name, `standalone`, 192/512 and maskable icons that load, and the service worker registers |
+| PWA-01: installable on Android | `PWA-01 has what Chrome needs to offer installing it` | The page and the manifest have the app's name, and the manifest has `standalone`, 192/512 and maskable icons that load, and the service worker registers |
 | PWA-02: last known notes at once, then refresh | `PWA-02 shows the last known notes at once, then refreshes` | With the server's list held back, a reload still shows the note saved on the device |
 | PWA-03: refresh when coming back to the front | `PWA-03 refreshes when the app comes back to the front` | A note created elsewhere appears when the app becomes visible again |
 | PWA-04: new note at once, pending until confirmed | `PWA-04 shows a new note at once, pending until the server confirms` | The note shows "Pendiente de envío" while the server is held back, and the mark goes away after |

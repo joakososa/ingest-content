@@ -62,8 +62,8 @@ phone / PC browser ──PWA, Access login──▶ Cloudflare Access ──sign
 There is no MCP connector (ADR-0022).
 
 **Contracts:** [`contracts/app/openapi.yaml`](contracts/app/openapi.yaml) (HTTP API) and
-[`contracts/app/database.odcs.yaml`](contracts/app/database.odcs.yaml) (D1). They are drafts until the API exists: the
-Worker's code is still `ping`'s, and so are [`contracts/openapi.yaml`](contracts/openapi.yaml) and
+[`contracts/app/database.odcs.yaml`](contracts/app/database.odcs.yaml) (D1). They are drafts until the API exists. Until then the
+Worker keeps the notes example of the template, described by [`contracts/openapi.yaml`](contracts/openapi.yaml) and
 [`contracts/database.odcs.yaml`](contracts/database.odcs.yaml), which the contract tests check
 (`test/contract-*.test.ts`). The PR that builds the API moves the drafts over them.
 

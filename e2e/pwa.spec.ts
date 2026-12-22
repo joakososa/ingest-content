@@ -19,7 +19,8 @@ test("PWA-01 has what Chrome needs to offer installing it", async ({ page, reque
   await open(page);
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await request.get(manifestHref!)).json();
-  expect(manifest).toMatchObject({ name: "Ping", display: "standalone", start_url: "/" });
+  await expect(page).toHaveTitle("Ingest");
+  expect(manifest).toMatchObject({ name: "Ingest", display: "standalone", start_url: "/" });
   const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
   expect(sizes).toEqual(expect.arrayContaining(["192x192", "512x512"]));
   expect(manifest.icons.some((i: { purpose?: string }) => i.purpose === "maskable")).toBe(true);
