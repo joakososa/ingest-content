@@ -63,7 +63,7 @@ There is no MCP connector (ADR-0022).
 
 **Contracts:** [`contracts/openapi.yaml`](contracts/openapi.yaml) (HTTP API) and
 [`contracts/database.odcs.yaml`](contracts/database.odcs.yaml) (D1), each checked by a contract test
-(`test/contract-*.test.ts`). Both still include the notes example of the template, which goes with the PWA's own pages.
+(`test/contract-*.test.ts`).
 
 ## Later
 Capture: sharing a video from YouTube on Android to the app (`CAP`).

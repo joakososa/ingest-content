@@ -96,7 +96,7 @@ describe("Database contract (docs/contracts/database.odcs.yaml)", () => {
     const actor = contract.schema.find((t) => t.physicalName === "audit_log")!.properties.find((p) => p.name === "actor")!;
     const insert = (value: string) =>
       env.DB.prepare(
-        "INSERT INTO audit_log (changed_at, actor, operation, entity, entity_id) VALUES ('2026-01-01T00:00:00Z', ?, 'create', 'notes', 'x')",
+        "INSERT INTO audit_log (changed_at, actor, operation, entity, entity_id) VALUES ('2026-01-01T00:00:00Z', ?, 'create', 'items', 'x')",
       )
         .bind(value)
         .run();

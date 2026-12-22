@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { JWTVerifyGetKey } from "jose";
 import { requireAccess, type AccessBindings, type AccessIdentity } from "./core/access";
-import { createNote, listNotes, updateNote, type Note, type Result as NoteResult } from "./notes";
 import {
   getTalk,
   listKept,
@@ -58,15 +57,13 @@ export function createApp(deps: AppDeps) {
   });
   app.use("/api/*", requireAccess<Bindings>(deps.getKeyFor));
 
-  const reply = (c: { json: (body: unknown, status?: number) => Response }, result: Result<unknown> | NoteResult<Note>) => {
+  const reply = (c: { json: (body: unknown, status?: number) => Response }, result: Result<unknown>) => {
     if (result.ok) return c.json(result.value, result.created ? 201 : 200);
     switch (result.error) {
       case "invalid":
         return c.json({ error: result.message }, 400);
       case "not_found":
         return c.json({ error: "Not found" }, 404);
-      case "conflict":
-        return c.json({ error: "Changed since you read it", current: result.current }, 409);
     }
   };
 
@@ -128,22 +125,6 @@ export function createApp(deps: AppDeps) {
   app.put("/api/sync/items/:id", async (c) =>
     reply(c, await syncItem(c.env.DB, c.req.param("id"), await readJson(c.req.raw))),
   );
-
-  // ---------- the template's notes example, until the PWA stops using it ----------
-
-  app.get("/api/notes", async (c) => c.json(await listNotes(c.env.DB)));
-
-  app.post("/api/notes", async (c) => {
-    const body = await readJson(c.req.raw);
-    if (!body) return c.json({ error: "Body must be a JSON object" }, 400);
-    return reply(c, await createNote(c.env.DB, body, "pwa"));
-  });
-
-  app.patch("/api/notes/:id", async (c) => {
-    const body = await readJson(c.req.raw);
-    if (!body) return c.json({ error: "Body must be a JSON object" }, 400);
-    return reply(c, await updateNote(c.env.DB, c.req.param("id"), body, "pwa"));
-  });
 
   app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
 

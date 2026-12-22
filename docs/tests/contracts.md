@@ -44,14 +44,9 @@ tests above now look only at the objects with a `filePresence` rule, since `seen
 
 ## HTTP API and D1 database (`openapi.yaml`, `database.odcs.yaml`)
 
-Both also describe the notes example of the `ping` template, until the PWA stops using it (row 6e of `docs/PLAN.md`).
-
 | Contract | File | Test | What it proves |
 | --- | --- | --- | --- |
 | `openapi.yaml` | `test/contract-api.test.ts` | GET /api/me: 200, 401, 403 and 500 match the contract | Each answer of `/api/me` has a documented status, the `no-store` header and a body that matches its schema |
-| `openapi.yaml` | `test/contract-api.test.ts` | GET /api/notes: 200, 401, 403 and 500 match the contract | Same for the notes listing |
-| `openapi.yaml` | `test/contract-api.test.ts` | POST /api/notes: 201, 200, 400, 409, 401, 403 and 500 match the contract | Same for creating: new, repeated, conflicting, invalid and refused |
-| `openapi.yaml` | `test/contract-api.test.ts` | PATCH /api/notes/{id}: 200, 400, 404, 409, 401, 403 and 500 match the contract | Same for updating: current, stale and missing version, unknown note, refused |
 | `openapi.yaml` | `test/contract-api.test.ts` | news: every answer matches the contract | Every documented answer of `/api/news…` |
 | `openapi.yaml` | `test/contract-api.test.ts` | talks and kept sections: every answer matches the contract | Same for `/api/talks…` and `/api/kept` |
 | `openapi.yaml` | `test/contract-api.test.ts` | sync: every answer matches the contract | Same for `/api/sync/…` |
