@@ -143,6 +143,7 @@ Files: `engine/tests/test_prompts.py` (the prompts in `engine/prompts/` and `.cl
 | VIEW-02 | `test_VIEW_02_the_news_prompt_keeps_who_measured_a_result` | A benchmark, test or study result keeps who ran it and how far it was checked (v2) |
 | VIEW-02 | `test_VIEW_02_the_news_prompt_caps_the_number_of_facts` | A card has 12 facts at most and repeated ones are merged (v3, from the whole playlist: one draft had 20) |
 | VIEW-03 | `test_VIEW_03_the_talk_prompt_bounds_each_section_and_asks_for_no_long_version` | Each section has one paragraph of 40 to 80 words, the example keeps it, and no longer version is asked for (v3) |
+| VIEW-03 | `test_VIEW_03_the_talk_prompt_asks_for_sections_understood_on_their_own` | Each section says again who a person is or what a term means, since sections are read one at a time (v3) |
 | VIEW-03 | `test_VIEW_03_the_quality_notes_say_only_what_applies` | A title that delivers gets a fixed short note, ads must be said in the talk, and transcript problems are errors in its text (v3) |
 | VIEW-03 | `test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk` | `title_vs_content` judges only the title against the talk; filler goes in `content` (v2) |
 | VIEW-04 | `test_VIEW_04_each_prompt_asks_for_spanish_keeping_the_original_terms[news, talk]` | Both prompts ask for Spanish, keeping names, quotes, technical terms and concepts in the original language |

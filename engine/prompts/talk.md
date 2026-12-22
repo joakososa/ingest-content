@@ -2,7 +2,7 @@
 
 Used by `/procesar` (`.claude/commands/procesar.md`): one Sonnet subagent per talk (ENG-03, ENG-04; ADR-0016,
 Engine: Claude Code on Joaquin's PC with Python scripts). Adapted from the prototype's ideas prompt `v5`: instead of
-isolated ideas, the sheet of VIEW-03 (thesis, argument in order quality). Input: the
+isolated ideas, the sheet of VIEW-03 (thesis, argument in order, quality). Input: the
 item's `metadata.json` and `transcript.md`, and the talk type decided by the main agent. Output: one JSON file,
 checked by `engine/save_result.py` against `engine/schemas/result.schema.json` (contract
 `docs/contracts/local-store.odcs.yaml`, object `result`). `talk-v2` (2026-12-19, from Joaquin's first run): the long
@@ -60,12 +60,13 @@ Rules:
    `short`, one paragraph with what this part says and the reason, example or number that supports it. `short`: 40
    to 80 words; count them in every section before writing the file. If a section needs more, it holds too much:
    split it in two. If there is not enough for 40 words, merge it with the one next to it. Never pad. The reader
-   sees one section at a time, so each one is understood without the others. The example's text is invented: copy
-   its shape and length, not its content. Cover the whole talk evenly; the last third is as important as the first.
-   Skip the teaser montage, greetings, sponsor reads and closing recaps as sections (they go in `quality`).
-   Interviews wander and repeat: group by topic in order of first appearance, and attribute points and numbers to
-   who makes them. Essays are often shaped by the platform: do not turn a provocative title or a hook into a point
-   unless the creator argues it.
+   sees one section at a time, maybe days apart, so each one is understood without the others: say again in a few
+   words who a person is or what a term means, even if an earlier section already did. The example's text is
+   invented: copy its shape and length, not its content. Cover the whole talk evenly; the last third is as important
+   as the first. Skip the teaser montage, greetings, sponsor reads and closing recaps as sections (they go in
+   `quality`). Interviews wander and repeat: group by topic in order of first appearance, and attribute points and
+   numbers to who makes them. Essays are often shaped by the platform: do not turn a provocative title or a hook
+   into a point unless the creator argues it.
 6. **Quality.** `content`: how much of the talk is real content and how much is hook, filler or repetition. `ads`:
    each sponsor read or self-promotion said in the transcript, with its second. A link in the description, or a
    speaker who mentions their own work as part of the argument or in passing, is not an ad. `needs_image`: parts

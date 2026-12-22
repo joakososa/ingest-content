@@ -172,6 +172,15 @@ def test_VIEW_03_the_talk_prompt_bounds_each_section_and_asks_for_no_long_versio
     assert "`long`" not in text
 
 
+def test_VIEW_03_the_talk_prompt_asks_for_sections_understood_on_their_own():
+    # Given the talk prompt
+    text = " ".join(KINDS["talk"].read_text(encoding="utf-8").split())
+
+    # Then each section is understood without the others, saying again who a person is or what a term means
+    assert "each one is understood without the others" in text
+    assert "who a person is or what a term means" in text
+
+
 def test_VIEW_03_the_quality_notes_say_only_what_applies():
     # Given the talk prompt
     text = KINDS["talk"].read_text(encoding="utf-8")
