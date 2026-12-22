@@ -1,269 +1,473 @@
-// Ingest-Content PWA. Plain JS, no build step. Patterns here are the template for every system:
-// - data comes from /api (behind Cloudflare Access), refreshed on open and whenever the app comes back to the front;
-// - own changes show at once (optimistic) and are sent with the version they read (409 = changed elsewhere);
-// - new notes created offline wait in a local queue and are sent when the connection returns;
-// - an expired Access session is detected and the user is sent through the login again.
-// Identifiers are in English; text shown to the user is in Spanish (ADR-0010).
+// The PWA (docs/specs/news.md, talks.md and pwa.md; ADR-0009, PWA freshness: refresh on open and focus, cached shell).
+// Plain JS, no framework, no build step. Every text of the contents is set as text, never as markup.
+
+import { get, Offline, pending, queue, sendPending, SessionExpired } from "./api.js";
+
+const TALK_TYPES = { conference: "Conferencia", interview: "Entrevista", essay: "Ensayo" };
+const RETRY_MS = 30_000;
+const END = Infinity; // the screen after the last section
 
 const $ = (selector) => document.querySelector(selector);
-const list = $("#list");
-const noteTemplate = $("#note-template");
-const form = $("#new-note");
-const input = $("#new-note-text");
 
-const CACHE_KEY = "ingest.notes";
-const PENDING_KEY = "ingest.pending";
+// What the server answered, with the marks still to be sent applied. Lives only in memory (PWA-09).
+const data = { news: null, talks: null, kept: null, talk: null };
+const showClosed = { news: false, talks: false };
+let at = 0; // the second of the section on the screen: it survives a refresh with other sections (PWA-03)
+let openedFromList = false;
 
-let notes = [];
-let editingId = null;
-let loading = false;
+// ---------- small helpers ----------
 
-// ---------- local storage (best effort: it can be unavailable or cleared) ----------
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "onclick") node.addEventListener("click", value);
+    else node.setAttribute(key, value === true ? "" : String(value));
+  }
+  node.append(...children.flat().filter((child) => child !== null && child !== undefined));
+  return node;
+}
 
-function readLocal(key, fallback) {
-  try {
-    const value = localStorage.getItem(key);
-    return value ? JSON.parse(value) : fallback;
-  } catch {
-    return fallback;
+/** `key` identifies the button inside its screen, to keep the focus when the screen is drawn again. */
+function button(label, key, onclick, { kind = "", pressed, expanded } = {}) {
+  return el("button", { type: "button", class: `button ${kind}`, "data-key": key, "aria-pressed": pressed, "aria-expanded": expanded, onclick }, label);
+}
+
+// `aria-pressed` and `aria-expanded` need the word "false", which `el` takes as no attribute.
+const yesNo = (value) => (value ? "true" : "false");
+
+/** Link to the video, at a second when given. Built from the id, never from stored text. */
+function videoLink(id, second, attrs, ...children) {
+  const url = new URL("https://www.youtube.com/watch");
+  url.searchParams.set("v", id);
+  if (Number.isInteger(second)) url.searchParams.set("t", `${second}s`);
+  return el("a", { ...attrs, href: url.href, target: "_blank", rel: "noopener noreferrer" }, ...children);
+}
+
+/** Seconds as m:ss or h:mm:ss. */
+function clock(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/** YYYY-MM-DD as dd/mm/yyyy. */
+const date = (iso) => (iso ? iso.split("-").reverse().join("/") : null);
+
+function meta(video, extra = []) {
+  return el("p", { class: "meta" }, [...extra, video.channel, clock(video.duration), date(video.publishedOn)].filter(Boolean).join(" · "));
+}
+
+const talkMeta = (talk) => meta(talk.video, [talk.speakers.join(", "), TALK_TYPES[talk.talkType] ?? talk.talkType]);
+const videoTitle = (video) => el("h2", {}, videoLink(video.id, null, {}, video.title));
+const empty = (text) => el("p", { class: "empty" }, text);
+
+function moments(videoId, list, none) {
+  if (!list.length) return empty(none);
+  return el("ul", { class: "moments" }, list.map((m) => el("li", {}, videoLink(videoId, m.t, { class: "time" }, clock(m.t)), el("span", {}, m.text))));
+}
+
+// ---------- marks: shown at once, sent when possible (PWA-11) ----------
+
+let revision = 0; // goes up with every mark, so an answer asked for before it is not shown over it
+
+function mark(path, body) {
+  queue({ path, body });
+  revision++;
+  apply({ path, body });
+  render();
+  sync();
+}
+
+/** The effect of a mark on what is on the screen. */
+function apply({ path, body }) {
+  const [, , kind, id, what, second] = path.split("/");
+  const inList = data[kind]?.find((item) => item.video.id === id);
+  const talk = kind === "talks" && data.talk?.video.id === id ? data.talk : null;
+  if (what === "status") {
+    for (const item of [inList, talk]) if (item) item.status = body.status;
+  } else if (what === "progress") {
+    for (const item of [inList, talk]) if (item) item.readUntil = Math.max(item.readUntil, body.readUntil);
+  } else if (what === "kept") {
+    applyKept(id, Number(second), body, talk);
   }
 }
 
-function writeLocal(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* ignore */
-  }
+function applyKept(id, t, { kept, watched }, talk) {
+  const now = new Date().toISOString();
+  const title = talk?.sections.find((s) => s.t === t)?.title;
+  const change = (list) => {
+    const old = list.find((k) => k.t === t);
+    const rest = list.filter((k) => k.t !== t);
+    if (!kept || (!old && !title)) return rest;
+    const entry = old ?? { t, title, keptAt: now };
+    return [...rest, { ...entry, watchedAt: watched ? (old?.watchedAt ?? now) : null }].sort((a, b) => a.t - b.t);
+  };
+  if (talk) talk.kept = change(talk.kept);
+  if (!data.kept) return;
+  let group = data.kept.find((g) => g.video.id === id);
+  if (!group && talk) data.kept.unshift((group = { video: talk.video, sections: [] }));
+  if (group) group.sections = change(group.sections);
+  data.kept = data.kept.filter((g) => g.sections.length);
 }
 
-const pending = () => readLocal(PENDING_KEY, []);
-const savePending = (value) => writeLocal(PENDING_KEY, value);
-
-// ---------- API ----------
-
-class SessionExpired extends Error {}
-class Offline extends Error {}
-
-async function api(method, path, body) {
-  let res;
+async function sync() {
   try {
-    res = await fetch(path, {
-      method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: "same-origin",
-      redirect: "manual", // Access answers an expired session with a redirect to its login page
-    });
-  } catch {
-    throw new Offline();
+    if (await sendPending()) {
+      refused = true;
+      await load(); // what is on the screen is not what the server has
+    } else if (!loading) clearNotice();
+  } catch (error) {
+    handleError(error);
   }
-  if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403) throw new SessionExpired();
-  const data = res.status === 204 ? null : await res.json().catch(() => null);
-  return { status: res.status, data };
 }
 
 // ---------- notices ----------
 
+let retry;
+
 function showNotice(text, action) {
   $("#notice-text").textContent = text;
-  const button = $("#notice-action");
-  button.hidden = !action;
+  const node = $("#notice-action");
+  node.hidden = !action;
   if (action) {
-    button.textContent = action.label;
-    button.onclick = action.run;
+    node.textContent = action.label;
+    node.onclick = action.run;
   }
   $("#notice").hidden = false;
 }
 
-const clearNotice = () => ($("#notice").hidden = true);
+function clearNotice() {
+  clearTimeout(retry);
+  $("#notice").hidden = true;
+}
 
-function handleError(error) {
+function handleError(error, wanted = "") {
+  clearTimeout(retry);
   if (error instanceof SessionExpired) {
-    showNotice("Tu sesión venció.", { label: "Entrar de nuevo", run: () => location.reload() });
-  } else if (error instanceof Offline) {
-    showNotice("Sin conexión. Lo nuevo se guarda acá y se envía cuando vuelva la señal.");
-  } else {
-    showNotice("Algo salió mal. Probá de nuevo.");
-    console.error(error);
+    return showNotice("Tu sesión venció.", { label: "Entrar de nuevo", run: () => location.reload() });
   }
+  const waiting = pending().length ? "Lo que marcaste todavía no se guardó: se envía solo cuando se pueda." : "";
+  const what = error instanceof Offline ? "Sin conexión." : "Algo salió mal.";
+  showNotice([what, wanted, waiting].filter(Boolean).join(" "));
+  if (!(error instanceof Offline)) console.error(error);
+  // A weak signal does not always fire "online".
+  retry = setTimeout(load, RETRY_MS);
 }
 
-// ---------- rendering ----------
+// ---------- loading ----------
 
-const dateFormat = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
+let loading = null;
+let again = false;
+let refused = false; // the server refused a mark, and Joaquin was not told yet
 
-function render() {
-  const queued = pending().map((p) => ({ ...p, pending: true }));
-  const known = new Set(notes.map((n) => n.id));
-  const all = [...queued.filter((p) => !known.has(p.id)), ...notes];
-
-  list.replaceChildren(...all.map(renderNote));
-  $("#empty").hidden = all.length > 0;
+/** Asks for what the current screen shows. One at a time: a call during another one asks again at the end. */
+function load() {
+  if (loading) {
+    again = true;
+    return loading;
+  }
+  $("#app").setAttribute("aria-busy", "true");
+  loading = (async () => {
+    try {
+      do {
+        again = false;
+        if (await sendPending()) refused = true;
+        const asked = revision;
+        const fresh = await fetchScreen(screen());
+        if (asked !== revision) again = true;
+        else show(fresh);
+      } while (again);
+      clearNotice();
+      if (refused) showNotice("No se pudo guardar algo de lo que marcaste. Probá de nuevo.");
+      refused = false;
+    } catch (error) {
+      handleError(error);
+    } finally {
+      loading = null;
+      $("#app").setAttribute("aria-busy", "false");
+      if (!drawn) render();
+    }
+  })();
+  return loading;
 }
 
-function renderNote(note) {
-  const li = noteTemplate.content.firstElementChild.cloneNode(true);
-  li.dataset.id = note.id;
-  const text = li.querySelector(".text");
-  li.querySelector(".date").textContent = note.createdAt ? dateFormat.format(new Date(note.createdAt)) : "";
+async function fetchScreen({ name, id }) {
+  const lists = (kind, statuses) => Promise.all(statuses.map((s) => get(`/api/${kind}?status=${s}`))).then((all) => all.flat());
+  const [kept, own] = await Promise.all([
+    get("/api/kept"),
+    name === "news" ? lists("news", showClosed.news ? ["open", "done"] : ["open"])
+    : name === "talks" ? lists("talks", showClosed.talks ? ["open", "done", "discarded"] : ["open"])
+    : name === "talk" ? get(`/api/talks/${id}`)
+    : null,
+  ]);
+  return name === "kept" ? { kept } : { kept, [name]: own };
+}
 
-  if (note.pending) {
-    li.classList.add("pending");
-    text.textContent = note.text;
-    li.querySelector(".status").textContent = "Pendiente de envío";
-    li.querySelector(".actions").remove();
-    return li;
+function show(fresh) {
+  if ("talk" in fresh && !fresh.talk) return leaveTalk();
+  const { name } = screen();
+  const before = JSON.stringify(data[name]);
+  Object.assign(data, fresh);
+  pending().forEach(apply);
+  drawTabs(name);
+  if (drawn && JSON.stringify(data[name]) === before) return;
+  if (pressing) drawLater = true;
+  else render();
+}
+
+// Drawing replaces the buttons, and a tap on a button replaced halfway is lost. So a refresh waits for the finger.
+let pressing = false;
+let drawLater = false;
+
+function released() {
+  setTimeout(() => { // after the click
+    pressing = false;
+    if (drawLater) render();
+  });
+}
+document.addEventListener("pointerdown", () => (pressing = true), true);
+document.addEventListener("pointerup", released, true);
+document.addEventListener("pointercancel", released, true);
+
+// ---------- screens ----------
+
+const SCREENS = { "#noticias": "news", "#charlas": "talks", "#para-ver": "kept" };
+
+function screen() {
+  const id = /^#charla\/([\w-]+)$/.exec(location.hash)?.[1];
+  return id ? { name: "talk", id } : { name: SCREENS[location.hash] ?? "news" };
+}
+
+async function route() {
+  const { name, id } = screen();
+  if (name === "talk" && data.talk?.video.id !== id) return openTalk(id);
+  if (name !== "talk") openedFromList = false;
+  render();
+  load();
+}
+
+async function openTalk(id) {
+  try {
+    const talk = await get(`/api/talks/${id}`);
+    if (!talk) return leaveTalk();
+    data.talk = talk;
+    pending().forEach(apply);
+  } catch (error) {
+    if (data.talk?.video.id !== id) {
+      handleError(error, "Para abrir una charla necesitás conexión.");
+      if (screen().name === "talk") history.replaceState(null, "", "#charlas");
+      return render();
+    }
   }
-
-  if (editingId === note.id) {
-    const area = document.createElement("textarea");
-    area.value = note.text;
-    area.maxLength = 2000;
-    area.rows = 3;
-    area.setAttribute("aria-label", "Editar nota");
-    text.replaceWith(area);
-    li.querySelector(".actions").replaceChildren(
-      button("Guardar", () => saveEdit(note, area.value)),
-      button("Cancelar", () => {
-        editingId = null;
-        render();
-      }),
-    );
-    queueMicrotask(() => area.focus());
-    return li;
+  at = data.talk.sections.find((s) => s.until > data.talk.readUntil)?.t ?? END;
+  if (screen().id === id) {
+    render();
+    return load();
   }
+  openedFromList = true;
+  location.hash = `#charla/${id}`; // route() draws it
+}
 
-  text.textContent = note.text;
-  li.querySelector(".edit").onclick = () => {
-    editingId = note.id;
+/** Back to the list, without leaving the talk behind the phone's back button. */
+function leaveTalk() {
+  if (openedFromList) history.back();
+  else location.replace("#charlas");
+}
+
+function setStatus(kind, item, status) {
+  mark(`/api/${kind}/${item.video.id}/status`, { status });
+}
+
+function closedToggle(kind, showLabel, hideLabel) {
+  const open = showClosed[kind];
+  return button(open ? hideLabel : showLabel, "closed", () => {
+    showClosed[kind] = !open;
+    render();
+    load();
+  }, { expanded: yesNo(open) });
+}
+
+function newsScreen() {
+  const card = (item) => el("article", { class: "card" },
+    videoTitle(item.video),
+    meta(item.video),
+    el("p", {}, item.summary),
+    el("h3", {}, "Hechos"),
+    moments(item.video.id, item.facts, "Ninguno."),
+    item.status === "open"
+      ? button("Marcar como visto", `seen-${item.video.id}`, () => setStatus("news", item, "done"))
+      : button("Desmarcar", `seen-${item.video.id}`, () => setStatus("news", item, "open")));
+  const open = data.news.filter((item) => item.status === "open");
+  const seen = data.news.filter((item) => item.status !== "open");
+  return el("div", { class: "scroll" },
+    open.length ? open.map(card) : empty("No hay noticias sin ver."),
+    closedToggle("news", "Ver vistos", "Ocultar vistos"),
+    showClosed.news ? el("section", { class: "closed" }, seen.length ? seen.map(card) : empty("Todavía no marcaste ninguna.")) : null);
+}
+
+function talksScreen() {
+  const card = (talk) => {
+    const id = talk.video.id;
+    return el("article", { class: "card" },
+      videoTitle(talk.video),
+      talkMeta(talk),
+      el("p", {}, talk.thesis),
+      el("ol", { class: "titles" }, talk.sectionTitles.map((title) => el("li", {}, title))),
+      el("div", { class: "row" },
+        button(talk.readUntil ? "Seguir leyendo" : "Leer", `read-${id}`, () => openTalk(id), { kind: "primary grow" }),
+        button("Descartar", `discard-${id}`, () => setStatus("talks", talk, "discarded"))));
+  };
+  const closed = (talk) => el("li", {},
+    el("div", { class: "grow" }, talk.video.title, el("p", { class: "meta" }, talk.status === "done" ? "Terminada" : "Descartada")),
+    button("Recuperar", `recover-${talk.video.id}`, () => setStatus("talks", talk, "open")));
+  const open = data.talks.filter((talk) => talk.status === "open");
+  const rest = data.talks.filter((talk) => talk.status !== "open");
+  return el("div", { class: "scroll" },
+    open.length ? open.map(card) : empty("No hay charlas por leer."),
+    closedToggle("talks", "Ver terminadas y descartadas", "Ocultar terminadas y descartadas"),
+    showClosed.talks ? (rest.length ? el("ul", { class: "closed" }, rest.map(closed)) : empty("Todavía no hay ninguna.")) : null);
+}
+
+function keptScreen() {
+  const section = (id, k) => {
+    const keep = (kept, watched) => mark(`/api/talks/${id}/kept/${k.t}`, { kept, watched });
+    const watched = Boolean(k.watchedAt);
+    return el("section", { class: watched ? "part watched" : "part" },
+      el("h3", {}, k.title),
+      el("div", { class: "row" },
+        videoLink(id, k.t, { class: "button primary" }, `▶ Abrir en ${clock(k.t)}`),
+        button(watched ? "✓ Visto" : "Ya lo vi", `watched-${id}-${k.t}`, () => keep(true, !watched), { kind: "toggle", pressed: yesNo(watched) }),
+        button("Quitar", `drop-${id}-${k.t}`, () => keep(false, false))));
+  };
+  return el("div", { class: "scroll" },
+    data.kept.length
+      ? data.kept.map(({ video, sections }) => el("article", { class: "card" }, videoTitle(video), meta(video), sections.map((k) => section(video.id, k))))
+      : empty("Las partes que marques con «Ver después» aparecen acá, para abrirlas en YouTube cuando puedas mirar el video."));
+}
+
+function talkScreen() {
+  const talk = data.talk;
+  const { sections } = talk;
+  const id = talk.video.id;
+  // The section where `at` falls: after a refresh, the sections may be others (TALK-08).
+  const index = at === END ? sections.length : Math.max(0, sections.findLastIndex((s) => s.t <= at));
+  const current = sections[index];
+  const keptIn = (s) => talk.kept.filter((k) => k.t >= s.t && k.t < s.until);
+
+  const go = (second) => {
+    at = second;
     render();
   };
-  const del = li.querySelector(".delete");
-  del.onclick = () => {
-    // Two-step delete instead of a confirm() dialog.
-    if (del.dataset.armed) return deleteNote(note);
-    del.dataset.armed = "1";
-    del.textContent = "¿Seguro?";
-    setTimeout(() => {
-      delete del.dataset.armed;
-      del.textContent = "Borrar";
-    }, 3000);
+  const finish = () => {
+    setStatus("talks", talk, "done");
+    leaveTalk();
   };
-  return li;
-}
+  const next = () => {
+    at = sections[index + 1]?.t ?? END;
+    if (current.until > talk.readUntil) mark(`/api/talks/${id}/progress`, { readUntil: current.until });
+    else render();
+  };
+  const toggleKept = () => {
+    const kept = keptIn(current);
+    if (kept.length) for (const k of kept) mark(`/api/talks/${id}/kept/${k.t}`, { kept: false, watched: false });
+    else mark(`/api/talks/${id}/kept/${current.t}`, { kept: true, watched: false });
+  };
 
-function button(label, onclick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = label;
-  b.onclick = onclick;
-  return b;
-}
+  const segment = (s, i) => el("i", { class: keptIn(s).length ? "kept" : s.until <= talk.readUntil || i === index ? "read" : "" });
+  const position = current ? `Parte ${index + 1} de ${sections.length}` : "Terminaste todas las partes";
+  const top = [
+    el("div", { class: "progress", role: "img", "aria-label": position }, sections.map(segment)),
+    el("header", { class: "video" }, el("h1", {}, talk.video.title), talkMeta(talk), el("p", {}, talk.thesis)),
+  ];
+  const previous = index > 0 ? button("Anterior", "previous", () => go(sections[index - 1].t)) : null;
 
-// ---------- actions ----------
-
-async function load() {
-  if (loading) return;
-  loading = true;
-  try {
-    await sendPending();
-    const [me, fetched] = await Promise.all([api("GET", "/api/me"), api("GET", "/api/notes")]);
-    if (me.status === 200) $("#who").textContent = me.data.email;
-    if (fetched.status === 200) {
-      notes = fetched.data;
-      writeLocal(CACHE_KEY, notes);
-      clearNotice();
-    }
-  } catch (error) {
-    handleError(error);
-  } finally {
-    loading = false;
-    if (editingId === null) render();
+  if (!current) {
+    return [
+      ...top,
+      el("div", { class: "scroll reading" },
+        el("h2", { tabindex: -1 }, "Terminaste la charla"),
+        el("p", { class: "text" }, keptText(talk.kept.length)),
+        quality(id, talk.quality)),
+      el("footer", { class: "row" }, previous, button("Volver a Charlas", "finish", finish, { kind: "primary grow" })),
+    ];
   }
+  const kept = keptIn(current).length > 0;
+  return [
+    ...top,
+    el("div", { class: "scroll reading" },
+      videoLink(id, current.t, { class: "time" }, `▶ ${clock(current.t)}`),
+      el("h2", { tabindex: -1 }, current.title),
+      el("p", { class: "text" }, current.short),
+      button("Terminar acá, sin leer el resto", "finish", finish, { kind: "link" })),
+    el("footer", { class: "row" },
+      previous,
+      button(kept ? "✓ Para ver" : "Ver después", "keep", toggleKept, { kind: "toggle keep", pressed: yesNo(kept) }),
+      button(index === sections.length - 1 ? "Terminar" : "Siguiente", "next", next, { kind: "primary grow" })),
+  ];
 }
 
-async function sendPending() {
-  for (const p of pending()) {
-    const { status, data } = await api("POST", "/api/notes", { id: p.id, text: p.text });
-    if (status === 201 || status === 200) {
-      notes = [data, ...notes.filter((n) => n.id !== data.id)];
-    } else if (status >= 400 && status < 500) {
-      showNotice(`No se pudo guardar una nota pendiente: ${data?.error ?? status}`);
-    } else {
-      return; // server problem: keep it queued
-    }
-    savePending(pending().filter((x) => x.id !== p.id));
-    writeLocal(CACHE_KEY, notes); // so the note shows at once on the next open (PWA-02)
-  }
+function keptText(count) {
+  if (!count) return "No guardaste ninguna parte para ver.";
+  return `Guardaste ${count} ${count === 1 ? "parte" : "partes"} para ver en YouTube.`;
 }
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = "";
-  savePending([{ id: crypto.randomUUID(), text, createdAt: new Date().toISOString() }, ...pending()]);
-  render();
-  try {
-    await sendPending();
-    clearNotice();
-  } catch (error) {
-    handleError(error);
-  }
-  render();
-});
-
-input.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) form.requestSubmit();
-});
-
-async function saveEdit(note, newText) {
-  const text = newText.trim();
-  if (!text || text === note.text) {
-    editingId = null;
-    return render();
-  }
-  await change(note, { text, version: note.version });
+function quality(id, q) {
+  return [
+    el("h2", {}, "Calidad"),
+    el("dl", {},
+      el("dt", {}, "Contenido"), el("dd", {}, q.content),
+      el("dt", {}, "Publicidad y sponsors"), el("dd", {}, moments(id, q.ads, "Ninguna.")),
+      el("dt", {}, "Necesita la imagen"), el("dd", {}, moments(id, q.needsImage, "Nada.")),
+      el("dt", {}, "Título frente al contenido"), el("dd", {}, q.titleVsContent),
+      el("dt", {}, "Problemas de la transcripción"),
+      el("dd", {}, q.transcriptProblems.length ? el("ul", {}, q.transcriptProblems.map((p) => el("li", {}, p))) : empty("Ninguno."))),
+  ];
 }
 
-async function deleteNote(note) {
-  await change(note, { delete: true, version: note.version });
+// ---------- drawing ----------
+
+const DRAW = { news: newsScreen, talks: talksScreen, kept: keptScreen, talk: talkScreen };
+let drawn = null; // which screen is drawn, null when it has no contents yet
+
+/** Draws the current screen again. On the same screen, the scroll and the focus stay where they were. */
+function render() {
+  drawLater = false;
+  const { name, id } = screen();
+  const view = $("#view");
+  const ready = data[name] && (name !== "talk" || data.talk.video.id === id);
+  const now = ready ? `${name}/${name === "talk" ? `${id}/${at}` : ""}` : null;
+  const same = now !== null && now === drawn;
+  const scroll = same ? (view.querySelector(".scroll")?.scrollTop ?? 0) : 0;
+  const focused = view.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  const sameTalk = !same && name === "talk" && drawn?.startsWith(`talk/${id}/`);
+
+  view.replaceChildren(...[ready ? DRAW[name]() : loading ? empty("Cargando…") : empty("No se pudo cargar.")].flat());
+  drawn = now;
+  drawTabs(name);
+  if (scroll) view.querySelector(".scroll").scrollTop = scroll;
+  if (sameTalk) view.querySelector(".reading h2").focus({ preventScroll: true }); // read aloud from the new section
+  else if (focused) view.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
 }
 
-async function change(note, patch) {
-  try {
-    const { status, data } = await api("PATCH", `/api/notes/${note.id}`, patch);
-    if (status === 200) {
-      notes = data.deletedAt ? notes.filter((n) => n.id !== note.id) : notes.map((n) => (n.id === note.id ? data : n));
-      clearNotice();
-    } else if (status === 409) {
-      notes = notes.map((n) => (n.id === note.id ? data.current : n));
-      showNotice("Esta nota cambió mientras la tenías abierta. Te muestro la versión actual.");
-    } else if (status === 404) {
-      notes = notes.filter((n) => n.id !== note.id);
-      showNotice("Esa nota ya no existe.");
-    } else {
-      showNotice(`No se pudo guardar: ${data?.error ?? status}`);
-    }
-    writeLocal(CACHE_KEY, notes);
-  } catch (error) {
-    handleError(error);
+function drawTabs(name) {
+  const waiting = (data.kept ?? []).flatMap((group) => group.sections).filter((k) => !k.watchedAt).length;
+  $("#tab-kept").textContent = waiting ? `Para ver (${waiting})` : "Para ver";
+  for (const [tab, active] of [["news", name === "news"], ["talks", name === "talks" || name === "talk"], ["kept", name === "kept"]]) {
+    if (active) $(`#tab-${tab}`).setAttribute("aria-current", "page");
+    else $(`#tab-${tab}`).removeAttribute("aria-current");
   }
-  editingId = null;
-  render();
 }
 
 // ---------- startup ----------
 
-notes = readLocal(CACHE_KEY, []);
-render();
-load();
-
+window.addEventListener("hashchange", route);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") load();
 });
-window.addEventListener("online", load);
+window.addEventListener("online", () => load());
+route();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("Service worker:", error));

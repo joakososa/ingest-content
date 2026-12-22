@@ -59,7 +59,7 @@ test.describe("Charlas", () => {
       await expect(page.locator(".video")).toBeInViewport();
       await expect(page.locator(".video")).toContainText(talk.title);
       await expect(page.locator(".video")).toContainText("La tesis inventada");
-      await button(page, "Siguiente").click();
+      await button(page, title === "El cierre" ? "Terminar" : "Siguiente").click();
     }
     // And after the last one comes the quality
     await expect(heading(page, "Calidad")).toBeVisible();
@@ -254,24 +254,6 @@ test.describe("The app", () => {
     await expect(heading(page, "El desarrollo, mejor contado")).toBeVisible();
   });
 
-  test("PWA-08 an expired session offers to log in again, and keeps what was marked", async ({ page, request }) => {
-    // Given a talk open, and what Access does when the session expired: redirect API calls to its login page
-    const talk = await sendTalk(request);
-    await startReading(page, talk);
-    await page.route("**/api/**", (route) =>
-      route.fulfill({ status: 302, headers: { Location: "https://e2e.cloudflareaccess.com/cdn-cgi/access/login" } }),
-    );
-    // When he marks a section as read
-    await button(page, "Siguiente").click();
-    // Then the app says so and offers to log in
-    await expect(notice(page)).toContainText("Tu sesión venció");
-    await expect(button(page, "Entrar de nuevo")).toBeVisible();
-    // And after logging in the mark is sent
-    await page.unroute("**/api/**");
-    await button(page, "Entrar de nuevo").click();
-    await expect.poll(async () => (await saved(request, talk)).readUntil).toBe(80);
-  });
-
   test("PWA-09 the phone keeps the app and the marks to be sent, never the cards or sheets", async ({ page, request, context }) => {
     // Given a talk and a card already shown, and a mark that could not be sent
     const talk = await sendTalk(request);
@@ -371,6 +353,50 @@ test.describe("The app", () => {
     await expect(notice(again)).toContainText("Sin conexión");
     // Then when the connection returns the mark is sent
     await context.setOffline(false);
+    await expect.poll(async () => (await saved(request, talk)).readUntil).toBe(80);
+  });
+});
+
+test.describe("The app, with the server's answers changed by the test", () => {
+  // Once the service worker controls the page, Playwright no longer sees nor changes the page's requests.
+  test.use({ serviceWorkers: "block" });
+
+  test("PWA-03 a refresh during a tap does not lose the tap", async ({ page, request }) => {
+    // Given a talk open, and a finger down on Siguiente
+    const talk = await sendTalk(request);
+    await startReading(page, talk);
+    await expect(heading(page, "La introducción")).toBeVisible();
+    await expect(page.locator("#app")).toHaveAttribute("aria-busy", "false");
+    await button(page, "Siguiente").hover();
+    await page.mouse.down();
+    // When the refresh brings a new sheet before the finger is up
+    const sections = [section(0, "La introducción, mejor contada"), section(80, "El desarrollo, mejor contado")];
+    await sendTalk(request, { item: talk, writtenAt: "2026-12-05T10:00:00Z", sections });
+    const refreshed = page.waitForResponse(`**/api/talks/${talk.id}`);
+    await comeBack(page);
+    await refreshed;
+    await expect(page.locator("#app")).toHaveAttribute("aria-busy", "false");
+    await page.mouse.up();
+    // Then he is in the next section, with its new text
+    await expect(heading(page, "El desarrollo, mejor contado")).toBeVisible();
+    await expect.poll(async () => (await saved(request, talk)).readUntil).toBe(80);
+  });
+
+  test("PWA-08 an expired session offers to log in again, and keeps what was marked", async ({ page, request }) => {
+    // Given a talk open, and what Access does when the session expired: redirect API calls to its login page
+    const talk = await sendTalk(request);
+    await startReading(page, talk);
+    await page.route("**/api/**", (route) =>
+      route.fulfill({ status: 302, headers: { Location: "https://e2e.cloudflareaccess.com/cdn-cgi/access/login" } }),
+    );
+    // When he marks a section as read
+    await button(page, "Siguiente").click();
+    // Then the app says so and offers to log in
+    await expect(notice(page)).toContainText("Tu sesión venció");
+    await expect(button(page, "Entrar de nuevo")).toBeVisible();
+    // And after logging in the mark is sent
+    await page.unroute("**/api/**");
+    await button(page, "Entrar de nuevo").click();
     await expect.poll(async () => (await saved(request, talk)).readUntil).toBe(80);
   });
 
