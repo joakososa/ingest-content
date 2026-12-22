@@ -54,7 +54,6 @@ a { color: var(--accent); }
 .sections > li { margin: .75rem 0; }
 .sections p { margin: .25rem 0; }
 .ts { font-variant-numeric: tabular-nums; font-size: .85rem; margin-right: .4rem; }
-details summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
 dl { margin: 0; }
 dt { font-weight: 600; margin-top: .5rem; }
 dd { margin: .1rem 0 0; }

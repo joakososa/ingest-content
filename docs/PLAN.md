@@ -21,9 +21,10 @@ are processed and that the summaries are useful before building the cloud app.
 | 3d | MVP engine: result schemas and validator, statuses, processing again, final report (ENG-04 shape, ENG-05, ENG-06 report, ENG-07); the result file added to the contract (1.2.0) | Done (2026-12-18, #12) |  |
 | 3e | MVP engine: prompts for news and talks, `/procesar` command (ENG-03, ENG-04) | Done (2026-12-18, #13) |  |
 | 4 | MVP local viewer: News and Talks tabs, mark as seen, pending and failed (VIEW-01 to VIEW-06); the seen state added to the contract (1.3.0, `data/seen.json`) | Done (2026-12-19, #14) | 3d (done) |
-| 5 | Joaquin runs the MVP on his PC with a real playlist; prompts tuned with use | In progress: first `/procesar` run 2026-12-19 (4 of 4 ready); fixes from it: UTF-8 console (#15), the engine dates results in Argentina time (contract 1.3.1, #16); prompts v2 (`news-v2`, `talk-v2`) in review | 3e and 4 (done); Joaquin's PC |
-| 6 | Cloud app: rename `ping`, Cloudflare setup, capture, contracts (OpenAPI, ODCS), connector | Not started | 5: the MVP validated (ADR-0015) |
+| 5 | Joaquin runs the MVP on his PC with a real playlist; prompts tuned with use | In progress: the whole playlist processed 2026-12-19 (47 ready, 1 without subtitles); Joaquin finds the summaries useful (2026-12-21). Fixes from use: #15, #16, prompts v2 (#17), prompts v3 and no longer version in the sheets (contract 1.4.0, #19) in review | 3e and 4 (done); Joaquin's PC |
+| 6 | Cloud app: rename `ping`, Cloudflare setup, capture, contracts (OpenAPI, ODCS), connector | In progress: requirements agreed in the chat (2026-12-21), first reading, then capture; specs next | The MVP validated (ADR-0015), done 2026-12-21 |
 
-**Parallel work:** only row 4 is open; 5 waits for it, and 6 for 5. Nothing can run in parallel now.
+**Parallel work:** rows 5 and 6 can run at the same time: 5 touches `engine/` and `/procesar`, 6 the Worker and the
+PWA. They share the result's shape (`docs/contracts/local-store.odcs.yaml`), so a change to it is agreed first.
 
 Row 5 runs on Joaquin's PC: nothing else runs scripts there at the same time.

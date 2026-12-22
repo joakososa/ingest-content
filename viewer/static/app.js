@@ -87,7 +87,7 @@ function newsCard(item) {
     seenButton(item));
 }
 
-/** A talk sheet (VIEW-03): header, thesis, argument in order (expandable, collapsed at first) and quality. */
+/** A talk sheet (VIEW-03): header, thesis, argument in order and quality. */
 function talkSheet(item) {
   const r = item.result;
   const q = r.quality;
@@ -98,8 +98,7 @@ function talkSheet(item) {
     el("h3", { text: "Argumento" }),
     el("ol", { class: "sections" }, r.sections.map((s) => el("li", { class: "section" },
       el("div", {}, el("span", { class: "ts" }, timestamp(item.video_id, s.t)), el("strong", { text: s.title })),
-      el("p", { class: "short", text: s.short }),
-      el("details", {}, el("summary", { text: "Ver más" }), el("p", { class: "long", text: s.long }))))),
+      el("p", { class: "short", text: s.short })))),
     el("h3", { text: "Calidad" }),
     el("dl", { class: "quality" },
       el("dt", { text: "Contenido" }), el("dd", { text: q.content }),

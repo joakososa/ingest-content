@@ -228,8 +228,8 @@ def invented_talk_result(**overrides) -> dict:
         "speakers": ["Oradora Inventada"],
         "thesis": "Una tesis inventada en dos oraciones. Sirve solo para los tests.",
         "sections": [
-            {"t": 0, "title": "Introducción", "short": "Un párrafo corto.", "long": "Un párrafo más largo, con más."},
-            {"t": 31, "title": "Desarrollo", "short": "Otro párrafo.", "long": "Otro párrafo, más largo."},
+            {"t": 0, "title": "Introducción", "short": "Un párrafo corto."},
+            {"t": 31, "title": "Desarrollo", "short": "Otro párrafo."},
         ],
         "quality": {
             "content": "Casi todo es contenido; el gancho dura unos segundos.",

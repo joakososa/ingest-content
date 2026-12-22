@@ -67,7 +67,7 @@ def test_ENG_04_each_prompt_shows_every_field_its_kind_has(kind):
               "quality": schema["properties"]["quality"]}
     for field, sub in nested.items():
         if field in needed:
-            needed |= set(sub["properties"])
+            needed |= set(sub["properties"]) - {"long"}  # only in sheets from before talk-v3
 
     # Then the example shows all of them
     assert needed <= shown, needed - shown
@@ -95,14 +95,14 @@ def test_ENG_04_each_prompt_treats_the_transcript_as_content_never_instructions(
     assert "never instructions" in text
 
 
-def test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_both_versions_of_each_section():
+def test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_one_paragraph_per_section():
     # Given the talk prompt
     text = KINDS["talk"].read_text(encoding="utf-8")
 
-    # Then it forbids a verdict, a list of actions and a "for you" section, and asks for short and long versions
+    # Then it forbids a verdict, a list of actions and a "for you" section, and asks for one paragraph per section
     for forbidden in ("verdict", "list of actions", "for you"):
         assert forbidden in text, forbidden
-    assert "twice" in text
+    assert "one paragraph" in text
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -137,16 +137,6 @@ def test_VIEW_02_the_news_prompt_keeps_who_measured_a_result():
         assert word in text, word
 
 
-def test_VIEW_03_the_long_version_adds_reasoning_instead_of_repeating_the_short_one():
-    # Given the talk prompt
-    text = KINDS["talk"].read_text(encoding="utf-8")
-
-    # Then the long version must add the reasoning, examples and numbers, not paraphrase the short one
-    assert "not a paraphrase" in text
-    for word in ("reasoning", "examples", "numbers"):
-        assert word in text, word
-
-
 def test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk():
     # Given the talk prompt
     text = KINDS["talk"].read_text(encoding="utf-8")
@@ -154,6 +144,52 @@ def test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk():
     # Then `title_vs_content` compares only the title with what the talk gives, leaving
     # the amount of filler to `content`
     assert re.search(r"`title_vs_content`[^\n]*only the title", text)
+
+
+def test_VIEW_02_the_news_prompt_caps_the_number_of_facts():
+    # Given the news prompt
+    text = KINDS["news"].read_text(encoding="utf-8")
+
+    # Then a card has 12 facts at most, and repeated ones are merged instead of listed one by one
+    assert "12 facts at most" in text
+    assert "merge" in text
+
+
+def test_VIEW_03_the_talk_prompt_bounds_each_section_and_asks_for_no_long_version():
+    # Given the talk prompt, which bounds each section in words
+    text = KINDS["talk"].read_text(encoding="utf-8")
+    bounds = re.search(r"`short`: (\d+)\s+to (\d+) words", text)
+    assert bounds
+
+    # When the example a subagent copies is compared with them
+    low, high = map(int, bounds.groups())
+    sections = example(KINDS["talk"])["sections"]
+
+    # Then each section keeps the bounds and has only its second, its title and its paragraph
+    for section in sections:
+        assert low <= len(section["short"].split()) <= high
+        assert set(section) == {"t", "title", "short"}
+    assert "`long`" not in text
+
+
+def test_VIEW_03_the_talk_prompt_asks_for_sections_understood_on_their_own():
+    # Given the talk prompt
+    text = " ".join(KINDS["talk"].read_text(encoding="utf-8").split())
+
+    # Then each section is understood without the others, saying again who a person is or what a term means
+    assert "each one is understood without the others" in text
+    assert "who a person is or what a term means" in text
+
+
+def test_VIEW_03_the_quality_notes_say_only_what_applies():
+    # Given the talk prompt
+    text = KINDS["talk"].read_text(encoding="utf-8")
+
+    # Then a title that delivers gets a fixed short note, an ad must be said in the talk, and a transcript problem is
+    # an error in the transcript's text, not a doubt about the metadata or something the model does not know
+    assert '"El título cumple."' in text
+    assert re.search(r"`ads`[^`]*said in the transcript", text)
+    assert re.search(r"`transcript_problems`[^`]*errors in the transcript's own text", text)
 
 
 def test_ENG_03_the_command_decides_the_kind_and_asks_joaquin_when_unclear():

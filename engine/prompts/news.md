@@ -1,11 +1,11 @@
-# Prompt: news card (`news-v2`)
+# Prompt: news card (`news-v3`)
 
 Used by `/procesar` (`.claude/commands/procesar.md`): one Sonnet subagent per news item (ENG-03, ENG-04; ADR-0016,
 Engine: Claude Code on Joaquin's PC with Python scripts). Adapted from the prototype's `news-v2`. Input: the item's
 `metadata.json` and `transcript.md`. Output: one JSON file, checked by `engine/save_result.py` against
 `engine/schemas/result.schema.json` (contract `docs/contracts/local-store.odcs.yaml`, object `result`). The card it
 feeds is VIEW-02. `news-v2` (2026-12-19, from Joaquin's first run): a hard 30-word limit per fact, and results keep
-who measured them.
+who measured them. `news-v3` (2026-12-21, from the run of the whole playlist): 12 facts at most, repeated ones merged.
 
 ---
 
@@ -20,7 +20,7 @@ Read both files. Then write a single JSON file, at the path you were given, with
 ```json
 {
   "kind": "news",
-  "prompt": "news-v2",
+  "prompt": "news-v3",
   "summary": "Dos o tres oraciones en castellano: qué informa el video.",
   "facts": [
     {"t": 75, "text": "Una oración autosuficiente en castellano con lo que pasó y sus números clave."}
@@ -41,8 +41,10 @@ Rules:
    says: "según la propia empresa", "en un benchmark interno", "un estudio sin revisión de pares". Never state a
    company's own numbers as settled.
 4. **Short and complete.** One fact per item, 30 words at most, with its key numbers inside the sentence. If a fact
-   needs more, split it into two facts. Count the words of each fact before writing the file. Expect about 3 to 12
-   facts. Cover the whole video; do not pad.
+   needs more, split it into two facts. Count the words of each fact before writing the file. A card has
+   12 facts at most, and a short segment often has 3 to 6. When several people or posts say the same thing, merge them
+   into one fact. If more than 12 remain, keep the ones that matter most to understand what the video reports. Cover
+   the whole video; do not pad.
 5. **Self-contained.** Name who did it and what it is in every fact. Never "esto", "ellos", "la empresa".
 6. **Faithful.** Do not add facts, dates or numbers that are not in the transcript or the metadata, even if you know
    them. Names in automatic captions are often wrong: fix them only when the correct name is obvious from the

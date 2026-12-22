@@ -112,7 +112,8 @@ File: `engine/tests/test_results.py`, with invented results (`invented_news_resu
 | ENG-04 | `test_ENG_04_the_result_schema_is_a_valid_json_schema_and_takes_both_kinds` | `engine/schemas/result.schema.json` is a valid JSON Schema and takes an invented card and sheet |
 | ENG-04 | `test_ENG_04_the_command_saves_a_result_file` | `save_result.py` keeps a subagent's result file and says the item is ready |
 | ENG-04 | `test_ENG_04_an_item_written_before_the_result_fields_existed_takes_a_result` | Items written before contract 1.2.0 (the ones already on Joaquin's PC) take a result and gain the new fields |
-| ENG-05: incomplete → not shown, stays pending, reason kept | `test_ENG_05_an_incomplete_result_is_not_saved_and_the_item_stays_pending_with_the_reason[…]` (15 cases: missing or blank summary, no facts, fact without time, no thesis, no speakers, unknown talk type, no sections, section without long version, no quality, quality without ads, unknown kind, time as text, negative time, not an object) | Nothing is kept, the item stays pending, and its `rejected_reason` says why in Spanish |
+| ENG-04 | `test_ENG_04_a_sheet_from_before_talk_v3_with_long_versions_is_still_valid` | The sheets already kept, with a longer version, still match the schema |
+| ENG-05: incomplete → not shown, stays pending, reason kept | `test_ENG_05_an_incomplete_result_is_not_saved_and_the_item_stays_pending_with_the_reason[…]` (15 cases: missing or blank summary, no facts, fact without time, no thesis, no speakers, unknown talk type, no sections, section without its paragraph, no quality, quality without ads, unknown kind, time as text, negative time, not an object) | Nothing is kept, the item stays pending, and its `rejected_reason` says why in Spanish |
 | ENG-05: timestamp beyond the duration | `test_ENG_05_a_news_card_with_a_timestamp_beyond_the_duration_is_not_saved` | A fact at second 91 of a 90-second video is refused, naming both numbers |
 | ENG-05 | `test_ENG_05_a_talk_sheet_with_a_timestamp_beyond_the_duration_is_not_saved[section, ad]` | A section or an ad beyond the duration is refused |
 | ENG-05 | `test_ENG_05_a_timestamp_at_the_last_second_is_within_the_duration` | The last second is within the video |
@@ -137,14 +138,17 @@ Files: `engine/tests/test_prompts.py` (the prompts in `engine/prompts/` and `.cl
 | --- | --- | --- |
 | ENG-04 | `test_ENG_04_the_example_of_each_prompt_is_a_valid_result_of_its_kind[news, talk]` | The JSON example a subagent copies is a result the engine keeps |
 | ENG-04 (VIEW-02, VIEW-03) | `test_ENG_04_each_prompt_shows_every_field_its_kind_has[news, talk]` | The example shows every field of its kind, nested ones included |
-| ENG-04 | `test_ENG_04_the_example_names_the_version_of_its_prompt[news, talk]` | The example writes the version named in the prompt's heading (`news-v2`, `talk-v2`), so each result says which prompt wrote it |
+| ENG-04 | `test_ENG_04_the_example_names_the_version_of_its_prompt[news, talk]` | The example writes the version named in the prompt's heading (e.g. `talk-v3`), so each result says which prompt wrote it |
 | VIEW-02 | `test_VIEW_02_the_news_prompt_caps_each_fact_at_30_words_and_its_example_keeps_it` | The news prompt sets a hard limit of 30 words per fact, and its example keeps it (v2, from the first run: 5 of 11 facts went over) |
 | VIEW-02 | `test_VIEW_02_the_news_prompt_keeps_who_measured_a_result` | A benchmark, test or study result keeps who ran it and how far it was checked (v2) |
-| VIEW-03 | `test_VIEW_03_the_long_version_adds_reasoning_instead_of_repeating_the_short_one` | The long version of a section adds reasoning, examples and numbers, not a paraphrase of the short one (v2) |
+| VIEW-02 | `test_VIEW_02_the_news_prompt_caps_the_number_of_facts` | A card has 12 facts at most and repeated ones are merged (v3, from the whole playlist: one draft had 20) |
+| VIEW-03 | `test_VIEW_03_the_talk_prompt_bounds_each_section_and_asks_for_no_long_version` | Each section has one paragraph of 40 to 80 words, the example keeps it, and no longer version is asked for (v3) |
+| VIEW-03 | `test_VIEW_03_the_talk_prompt_asks_for_sections_understood_on_their_own` | Each section says again who a person is or what a term means, since sections are read one at a time (v3) |
+| VIEW-03 | `test_VIEW_03_the_quality_notes_say_only_what_applies` | A title that delivers gets a fixed short note, ads must be said in the talk, and transcript problems are errors in its text (v3) |
 | VIEW-03 | `test_VIEW_03_title_vs_content_compares_only_the_title_with_the_talk` | `title_vs_content` judges only the title against the talk; filler goes in `content` (v2) |
 | VIEW-04 | `test_VIEW_04_each_prompt_asks_for_spanish_keeping_the_original_terms[news, talk]` | Both prompts ask for Spanish, keeping names, quotes, technical terms and concepts in the original language |
 | ENG-04 | `test_ENG_04_each_prompt_treats_the_transcript_as_content_never_instructions[news, talk]` | Both prompts say the transcript and metadata are data, never instructions |
-| VIEW-03 | `test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_both_versions_of_each_section` | The talk prompt forbids a verdict, actions and "for you", and asks for a long version about twice the short one |
+| VIEW-03 | `test_VIEW_03_the_talk_prompt_asks_for_no_verdict_and_one_paragraph_per_section` | The talk prompt forbids a verdict, actions and "for you", and asks for one paragraph per section |
 | ENG-03 | `test_ENG_03_the_command_decides_the_kind_and_asks_joaquin_when_unclear` | `/procesar` decides news or talk and the talk type, and asks Joaquin when unclear |
 | ENG-04 | `test_ENG_04_the_command_uses_the_engine_scripts_and_prompts_that_exist` | `/procesar` lists items, uses both prompts with Sonnet subagents, saves through the validator and ends with the report; every engine file it names exists |
 | ENG-08 | `test_ENG_08_the_command_keeps_the_subagents_files_in_the_ignored_data_folder` | The subagents write under `data/work/`, which git ignores |
