@@ -22,14 +22,15 @@ are processed and that the summaries are useful before building the cloud app.
 | 3e | MVP engine: prompts for news and talks, `/procesar` command (ENG-03, ENG-04) | Done (2026-12-18, #13) |  |
 | 4 | MVP local viewer: News and Talks tabs, mark as seen, pending and failed (VIEW-01 to VIEW-06); the seen state added to the contract (1.3.0, `data/seen.json`) | Done (2026-12-19, #14) | 3d (done) |
 | 5 | Joaquin runs the MVP on his PC with a real playlist; prompts tuned with use | Done (2026-12-22): the whole playlist processed (47 ready, 1 without subtitles); Joaquin finds the summaries useful (2026-12-21). Fixes from use: #15, #16, prompts v2 (#17), prompts v3 and no longer version in the sheets (contract 1.4.0, #19) | 3e and 4 (done) |
-| 6a | Cloud app, first delivery (reading): specs `TALK`, `NEWS`, `SYNC` | In review | — |
-| 6b | Design of the first delivery: ADRs (how the engine sends results, how reading progress is kept), contracts (OpenAPI, ODCS), architecture | Not started | 6a |
-| 6c | Rename `ping` to `ingest-content` in the Worker and the PWA, Cloudflare setup | Not started | A name for the subdomain; the setup steps only Joaquin can do in Cloudflare |
-| 6d | API and database: items, progress, kept sections (`TALK`, `NEWS`, `SYNC`) | Not started | 6b, 6c (the rename) |
-| 6e | PWA: Noticias, Charlas one section at a time, Para ver | Not started | 6b; 6d to be used for real |
-| 6f | Engine: send the results, and the first upload of the ones already processed (`SYNC`) | Not started | 6d deployed; Joaquin's PC |
+| 6a | Cloud app, first delivery (reading): specs `TALK`, `NEWS`, `SYNC` | Done (2026-12-22, #21) |  |
+| 6b | Design of the first delivery: ADRs 0020 (the engine sends results with OAuth), 0021 (reading state), 0022 (no MCP connector), draft contracts in `docs/contracts/app/`, architecture | In review | — |
+| 6c | Worker and PWA: rename `ping` to `ingest-content` (`ingest.joakososa.dev`), remove the MCP connector | Not started | 6b (ADR-0022) |
+| 6d | API and database: items, reading state, kept sections (`TALK`, `NEWS`, `SYNC`); the draft contracts replace the template's; the notes example goes | Not started | 6b, 6c |
+| 6e | PWA: Noticias, Charlas one section at a time, Para ver | Not started | 6b, 6c; 6d and 6g to be used for real |
+| 6f | Engine: script that sends the results, and the first upload of the ones already processed (`SYNC`) | Not started | 6b; to be tried: 6d, 6g and Joaquin's PC |
+| 6g | Cloudflare setup: database, Worker, address, Access application with Managed OAuth, secrets | Not started | 6d merged (the first deploy creates the real tables); steps only Joaquin can do |
 | 7 | Second delivery (capture): share a video from YouTube on Android (`CAP`), specs first | Not started | 6e, 6f |
 
-**Parallel work:** 6b and 6c can run at the same time (docs against the Worker's names and Cloudflare). Once 6b is
-merged, 6d, 6e and the code of 6f can too: they share only the contracts, so a change to them is agreed first. 6f runs
-on Joaquin's PC: nothing else runs scripts there at the same time.
+**Parallel work:** once 6b is merged, 6c and the code of 6f can run at the same time (Worker against Python). After 6c,
+6d and 6e can too: they share only the contract of the API, so a change to it is agreed first. 6g and trying 6f need
+Joaquin and his PC: nothing else runs scripts there at the same time.

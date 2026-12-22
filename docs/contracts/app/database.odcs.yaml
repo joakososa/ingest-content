@@ -1,0 +1,244 @@
+# DRAFT. Database contract of the cloud app's first delivery (D1 `ingest-content`), in ODCS v3.2.0: the schema and its
+# rules, no SLAs (ADR-0014). The Worker is still the template's, so no test checks this file yet. The PR that builds
+# the API moves it to `docs/contracts/database.odcs.yaml`, where `test/contract-db.test.ts` checks it.
+apiVersion: v3.2.0
+kind: DataContract
+id: ingest-content-d1
+name: ingest-content
+version: 1.0.0
+status: draft
+description:
+  purpose: >-
+    The news cards and talk sheets that Joaquin reads, what he did with them (read, finished, discarded, kept to
+    watch), and the audit log.
+  usage: >-
+    Written and read only by the Worker. `items` is written by the engine's sending script (ADR-0020); `reading` and
+    `kept_sections` by the app (ADR-0021, Reading state apart from the content). Names in English (ADR-0010).
+    Migrations are append-only once deployed and run on every deploy (ADR-0008).
+  limitations: >-
+    Real captured content: it never enters the repository. No transcripts (SYNC-02). No hard deletes (ADR-0006).
+servers:
+  - server: ingest-content
+    type: custom
+    description: Cloudflare D1 database `ingest-content`, bound to the Worker as `DB`.
+schema:
+  - name: items
+    physicalName: items
+    physicalType: table
+    logicalType: object
+    description: One row per processed video, with its card or sheet. Sending it again replaces the content.
+    properties:
+      - name: id
+        physicalType: TEXT
+        logicalType: string
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        description: YouTube video id (11 characters), the same as in the local store, so sending is idempotent.
+      - name: kind
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        enum:
+          - { value: news, description: A news card }
+          - { value: talk, description: A talk sheet }
+        description: Enforced by a CHECK constraint.
+      - name: url
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: Link to the video.
+      - name: title
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: Title of the video.
+      - name: channel
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: Name of the channel.
+      - name: published_on
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: Publication date, `YYYY-MM-DD`.
+      - name: duration
+        physicalType: INTEGER
+        logicalType: integer
+        required: true
+        description: Whole seconds, at least 1. Every second in `result_json` is within it.
+      - name: added_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: When the video entered the inbox on the PC, ISO 8601 UTC. The lists order by it.
+      - name: result_json
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: >-
+          The card or sheet as JSON, with the shape of `NewsResult` or `TalkResult` in `openapi.yaml`.
+      - name: result_written_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: >-
+          When the engine kept that result (`written_at` in the local store), ISO 8601 UTC. If it differs from the PC's,
+          the result is sent again.
+      - name: created_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: When the row was created, ISO 8601 UTC.
+      - name: updated_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: When the content last changed, ISO 8601 UTC.
+  - name: reading
+    physicalName: reading
+    physicalType: table
+    logicalType: object
+    description: >-
+      What Joaquin did with each item. One row per item, created with it in the same batch. Sending the item again
+      never touches it.
+    customProperties:
+      - property: indexes
+        value:
+          - name: reading_status
+            columns: [status]
+        description: Index for the lists.
+    properties:
+      - name: item_id
+        physicalType: TEXT
+        logicalType: string
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        description: "`items.id` (foreign key)."
+      - name: status
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        enum:
+          - { value: open, description: In its list }
+          - { value: done, description: "News: marked as seen. Talk: finished" }
+          - { value: discarded, description: Talks only }
+        description: Enforced by a CHECK constraint.
+        customProperties:
+          - property: default
+            value: "'open'"
+      - name: read_until
+        physicalType: INTEGER
+        logicalType: integer
+        required: true
+        description: Second of the video up to which he has read; 0 = not started. Only goes up.
+        customProperties:
+          - property: default
+            value: "0"
+      - name: updated_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: ISO 8601 UTC, refreshed on every change.
+  - name: kept_sections
+    physicalName: kept_sections
+    physicalType: table
+    logicalType: object
+    description: Sections kept to watch later (Para ver). A row with `removed_at` is one whose mark was undone.
+    properties:
+      - name: item_id
+        physicalType: TEXT
+        logicalType: string
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        description: "`items.id` (foreign key)."
+      - name: t
+        physicalType: INTEGER
+        logicalType: integer
+        primaryKey: true
+        primaryKeyPosition: 2
+        required: true
+        description: Second where the section started when it was kept.
+      - name: title
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: Copy of the section's title when it was kept, so it survives a different split.
+      - name: kept_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: ISO 8601 UTC. Keeping it again after undoing sets a new one.
+      - name: watched_at
+        physicalType: TEXT
+        logicalType: string
+        required: false
+        description: When it was marked as watched, ISO 8601 UTC; NULL = not watched.
+      - name: removed_at
+        physicalType: TEXT
+        logicalType: string
+        required: false
+        description: When the mark was undone, ISO 8601 UTC; NULL = kept.
+  - name: audit_log
+    physicalName: audit_log
+    physicalType: table
+    logicalType: object
+    description: >-
+      Part of the template. One row per successful write, from any actor, inserted in the same batch as the write
+      and only if the write changed a row (ADR-0006). Rows are never updated or deleted.
+    customProperties:
+      - property: indexes
+        value:
+          - name: audit_log_entity
+            columns: [entity, entity_id]
+        description: Index to find the history of one row.
+    properties:
+      - name: id
+        physicalType: INTEGER
+        logicalType: integer
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        description: Autoincrement (an INTEGER PRIMARY KEY is never NULL in SQLite).
+      - name: changed_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: When the change happened, ISO 8601 UTC. Equals the time stored in the row by that write.
+      - name: actor
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        enum:
+          - { value: pwa, description: "The app, used by Joaquin" }
+          - { value: mcp, description: "Not used in this app (ADR-0022); kept from the template" }
+          - { value: script, description: "The engine's sending script (ADR-0020)" }
+        description: Who made the change. Enforced by a CHECK constraint.
+      - name: operation
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: "`create`, `update` or `delete`."
+      - name: entity
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: Table name, e.g. `items`.
+      - name: entity_id
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: Id of the changed row; for `kept_sections`, `<item_id>:<t>`.
+      - name: before_json
+        physicalType: TEXT
+        logicalType: string
+        required: false
+        description: The whole row as JSON before the change (NULL on create).
+      - name: after_json
+        physicalType: TEXT
+        logicalType: string
+        required: false
+        description: The whole row as JSON after the change.
