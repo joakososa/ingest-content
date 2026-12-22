@@ -61,11 +61,9 @@ phone / PC browser ──PWA, Access login──▶ Cloudflare Access ──sign
 
 There is no MCP connector (ADR-0022).
 
-**Contracts:** [`contracts/app/openapi.yaml`](contracts/app/openapi.yaml) (HTTP API) and
-[`contracts/app/database.odcs.yaml`](contracts/app/database.odcs.yaml) (D1). They are drafts until the API exists. Until then the
-Worker keeps the notes example of the template, described by [`contracts/openapi.yaml`](contracts/openapi.yaml) and
-[`contracts/database.odcs.yaml`](contracts/database.odcs.yaml), which the contract tests check
-(`test/contract-*.test.ts`). The PR that builds the API moves the drafts over them.
+**Contracts:** [`contracts/openapi.yaml`](contracts/openapi.yaml) (HTTP API) and
+[`contracts/database.odcs.yaml`](contracts/database.odcs.yaml) (D1), each checked by a contract test
+(`test/contract-*.test.ts`). Both still include the notes example of the template, which goes with the PWA's own pages.
 
 ## Later
 Capture: sharing a video from YouTube on Android to the app (`CAP`).
