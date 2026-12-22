@@ -38,9 +38,34 @@ engine against it.
 Playwright for the viewer page.
 Downloads and the subagents' writing are checked by Joaquin's runs, not in CI.
 
-## Later: cloud app
-Built from the `ping` template after the MVP (ADR-0015): Worker + D1 behind Cloudflare Access, PWA with the
-Android share target, MCP connector (ADR-0002 to ADR-0013). Until then that code is `ping`'s, untouched, and so
-are its contracts: [`contracts/openapi.yaml`](contracts/openapi.yaml) (HTTP API and MCP endpoint) and
-[`contracts/database.odcs.yaml`](contracts/database.odcs.yaml) (D1 schema), each checked by a contract test
-(`test/contract-*.test.ts`). How the engine talks to the cloud app is decided in its own ADR.
+## Next: cloud app, first delivery (reading)
+
+Being built; `docs/PLAN.md` has the status. The engine stays on Joaquin's PC and the app shows what it produced.
+
+```
+PC:  /procesar ──▶ engine (as above) ──▶ data/items/…
+                                            └─ sending script ──HTTPS, OAuth──┐
+                                                                               ▼
+phone / PC browser ──PWA, Access login──▶ Cloudflare Access ──signed JWT──▶ Worker (ingest.joakososa.dev) ──▶ D1
+                                                                               ├─ /api/sync/*   writes items
+                                                                               └─ /api/*        reads; writes reading state
+```
+
+| Part | Where it runs | Decisions |
+| --- | --- | --- |
+| Gate: login of the browser and of the sending script | Cloudflare Access, re-checked in the Worker | ADR-0004, ADR-0020 |
+| API and database | Worker (TypeScript, Hono) + D1 | ADR-0003, ADR-0006, ADR-0021 |
+| Reading page: Noticias, Charlas, Para ver | PWA, plain HTML/JS | ADR-0003, ADR-0009 |
+| Sending the results | PC, Python, at the end of `/procesar` | ADR-0020 |
+| Deploy | Workers Builds, on merge to `main` | ADR-0008 |
+
+There is no MCP connector (ADR-0022).
+
+**Contracts:** [`contracts/app/openapi.yaml`](contracts/app/openapi.yaml) (HTTP API) and
+[`contracts/app/database.odcs.yaml`](contracts/app/database.odcs.yaml) (D1). They are drafts until the API exists: the
+Worker's code is still `ping`'s, and so are [`contracts/openapi.yaml`](contracts/openapi.yaml) and
+[`contracts/database.odcs.yaml`](contracts/database.odcs.yaml), which the contract tests check
+(`test/contract-*.test.ts`). The PR that builds the API moves the drafts over them.
+
+## Later
+Capture: sharing a video from YouTube on Android to the app (`CAP`).
