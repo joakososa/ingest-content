@@ -41,6 +41,7 @@ uv run engine/pending.py [<video_id> …]                 # items to process (wh
 # then, in Claude Code from the repo root: /procesar  (or /procesar <video_id> … to process those again)
 uv run engine/save_result.py <video_id> <result file>   # keep a card or sheet if it passes validation
 uv run engine/report.py <video_id> …                    # final report of a processing run
+uv run engine/send.py                                   # send the ready results to the app (asks for the login about once a month)
 uv run viewer/serve.py                                  # local viewer at http://127.0.0.1:8765 (--port to change it)
 ```
 
@@ -54,6 +55,7 @@ uv run viewer/serve.py                                  # local viewer at http:/
 | `engine/results.py`, `engine/schemas/result.schema.json` | Validates a news card or talk sheet (shape, timestamps within the duration) and keeps it as `result.json` (ENG-04, ENG-05, ENG-07) |
 | `engine/save_result.py`, `engine/report.py` | Commands to keep a result and to report a processing run (ENG-06) |
 | `engine/pending.py` | Lists the pending items (or named ones, to process again) with what deciding their kind needs (ENG-03, ENG-07) |
+| `engine/send.py`, `engine/access_login.py` | Sends to the app the results it does not have (SYNC-01, SYNC-02), and the login it needs (ADR-0020). It works once the app is deployed (row 6g of the plan) |
 | `engine/prompts/news.md`, `engine/prompts/talk.md` | Prompts of the Sonnet subagents: news card (VIEW-02) and talk sheet (VIEW-03), in Spanish (VIEW-04) |
 | `.claude/commands/procesar.md` | `/procesar` in Claude Code: decides news or talk (asking when unclear), runs the subagents, keeps the results, reports (ENG-03 to ENG-06) |
 | `engine/tests/` | pytest tests, including the contract test of the item store |
