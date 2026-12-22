@@ -12,6 +12,9 @@ Cloudflare Access, and an installable PWA. How it all fits: [docs/architecture.m
 | Path | What |
 | --- | --- |
 | `src/core/` | **Template code**, copied as-is into every system: Access JWT verification, audit log |
+| `src/reading.ts` | The lists, a talk, reading progress, kept sections (ADR-0021) |
+| `src/sync.ts`, `src/sync-schema.ts` | Receives the engine's results and checks them against the contract (ADR-0020) |
+| `src/result.ts` | What a read or a write can answer |
 | `src/notes.ts` | Data access of the template's notes example, until this app's API replaces it |
 | `src/app.ts` | Hono app: `/api/*` routes, `no-store`, Access middleware, static fallback |
 | `src/index.ts` | Worker entry |

@@ -44,8 +44,7 @@ tests above now look only at the objects with a `filePresence` rule, since `seen
 
 ## HTTP API and D1 database (`openapi.yaml`, `database.odcs.yaml`)
 
-Both still describe the notes example of the `ping` template; the drafts of this app's contracts are in
-`docs/contracts/app/` (row 6d of `docs/PLAN.md`).
+Both also describe the notes example of the `ping` template, until the PWA stops using it (row 6e of `docs/PLAN.md`).
 
 | Contract | File | Test | What it proves |
 | --- | --- | --- | --- |
@@ -53,12 +52,17 @@ Both still describe the notes example of the `ping` template; the drafts of this
 | `openapi.yaml` | `test/contract-api.test.ts` | GET /api/notes: 200, 401, 403 and 500 match the contract | Same for the notes listing |
 | `openapi.yaml` | `test/contract-api.test.ts` | POST /api/notes: 201, 200, 400, 409, 401, 403 and 500 match the contract | Same for creating: new, repeated, conflicting, invalid and refused |
 | `openapi.yaml` | `test/contract-api.test.ts` | PATCH /api/notes/{id}: 200, 400, 404, 409, 401, 403 and 500 match the contract | Same for updating: current, stale and missing version, unknown note, refused |
+| `openapi.yaml` | `test/contract-api.test.ts` | news: every answer matches the contract | Every documented answer of `/api/news…` |
+| `openapi.yaml` | `test/contract-api.test.ts` | talks and kept sections: every answer matches the contract | Same for `/api/talks…` and `/api/kept` |
+| `openapi.yaml` | `test/contract-api.test.ts` | sync: every answer matches the contract | Same for `/api/sync/…` |
+| `openapi.yaml` | `test/contract-api.test.ts` | the Worker checks what it receives with the contract's SyncItem schema | The schema in the code (`src/sync-schema.ts`) is the contract's |
 | `openapi.yaml` | `test/contract-api.test.ts` | an unknown /api route: 404 and 401 match the contract | Unknown routes answer as documented |
 | `openapi.yaml` | `test/contract-api.test.ts` | every documented answer is exercised by a scenario above | The contract documents nothing that the tests do not check |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | the contract is valid ODCS v3.2.0 | The file validates against the official ODCS JSON Schema (`test/schemas/`) |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | the migrations create exactly the tables of the contract | No table is missing from either side |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | `<table>`: columns, types, required, primary key and defaults match the contract | For each table, the real columns equal the contract's, in order, with the same type, nullability, key and default |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | `<table>`: indexes match the contract | The created indexes and their columns equal the contract's |
+| `database.odcs.yaml` | `test/contract-db.test.ts` | items.kind and reading.status accept only the contract's values (one test each) | Same as below, for these columns |
 | `database.odcs.yaml` | `test/contract-db.test.ts` | audit_log.actor accepts only the contract's values | The CHECK constraint allows exactly the contract's `enum` |
 
 Checked by hand once in `ping` (2026-12-13), to see that the tests fail for the right reason: adding a required field to
