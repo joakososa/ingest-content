@@ -11,8 +11,8 @@ are processed and that the summaries are useful before building the cloud app.
 | 1 | SDD template (ADR-0014): `AGENTS.md` for this repo, this plan, ADR renames and index (same as `ping` #17) | Done (2026-12-13, #1) |  |
 | 2 | MVP specs (`ENG-*` engine, `VIEW-*` local viewer), ADRs 0015–0017, `docs/architecture.md` | Done (2026-12-14, #2) |  |
 | 2b | ENG-09 (import the prototype's transcripts) and ADR-0018 | Done (2026-12-14, #3) |  |
-| 2c | Contracts of the template's Worker, from `ping` #18: OpenAPI for the API and ODCS for the database, with contract tests (replace `docs/api.md` and `docs/db-schema.md`) | In review | — |
-| 2d | Template specs (`ACC`, `MCP`, `NOTE`/`AUD`, `PWA`) as functional requirements, from `ping` #19, with their ADR | Not started | 2c (same docs, same branch) |
+| 2c | Contracts of the template's Worker, from `ping` #18: OpenAPI for the API and ODCS for the database, with contract tests (replace `docs/api.md` and `docs/db-schema.md`) | Done (2026-12-21, #18) |  |
+| 2d | Template specs (`ACC`, `MCP`, `NOTE`/`AUD`, `PWA`) as functional requirements, from `ping` #19 (ADR-0019) | In review | 2c (done) |
 | 3a | MVP engine, base: `engine/` with `uv` and pytest in CI, the local item store, import from the prototype (ENG-09, ENG-08) | Done (2026-12-15, #4) |  |
 | 3b | Contract of the local item store (`docs/contracts/local-store.odcs.yaml`, ODCS) with its contract test | Done (2026-12-18, #5) |  |
 | 3c | MVP engine: load a playlist and keep its progress, download transcripts and metadata with `yt-dlp` (ENG-01, ENG-02, ENG-06 failures) | Done (2026-12-18, #7); tried on Joaquin's PC the same day |  |
