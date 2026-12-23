@@ -37,13 +37,15 @@ body {
 #view > .empty { padding: 16px; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
 
-.tabs { flex: none; display: flex; gap: 4px; padding: 6px 10px 0; border-bottom: 1px solid var(--line); }
+.tabs { flex: none; display: flex; padding: 6px 6px 0; border-bottom: 1px solid var(--line); }
 .tabs a {
   display: grid;
   place-items: center;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 clamp(6px, 2.2vw, 12px);
   color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
   text-decoration: none;
   border-bottom: 2px solid transparent;
 }
@@ -95,6 +97,10 @@ p { margin: 0 0 10px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 0 0 16px; }
 .card h3 { margin-top: 14px; }
 .titles { margin: 0 0 14px; padding-left: 24px; color: var(--muted); font-size: 15px; }
+.waiting { list-style: none; margin: 0; padding: 0; }
+.waiting li { padding: 12px 0 16px; border-top: 1px solid var(--line); }
+.waiting li:first-child { border-top: 0; }
+.waiting a { color: inherit; font-weight: 600; text-decoration: none; }
 .closed { margin: 16px 0 0; padding: 0; }
 ul.closed > li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .closed .meta { margin: 0; }

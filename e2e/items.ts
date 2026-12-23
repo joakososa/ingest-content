@@ -3,7 +3,7 @@
 import { expect, type APIRequestContext } from "@playwright/test";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-const randomId = () => Array.from({ length: 11 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
+export const randomId = () => Array.from({ length: 11 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
 
 export interface Item {
   id: string;
