@@ -77,14 +77,15 @@ That is on purpose (fail closed). The tests cover the API with locally signed to
 
 ## Setup (once, in Joaquin's personal Cloudflare account)
 
-Not done yet: it is row 6g of [docs/PLAN.md](docs/PLAN.md) and comes after the API is merged.
+Row 6g of [docs/PLAN.md](docs/PLAN.md). Steps 1, 2, 3 and 6 are done (2026-12-22). **Do not start step 4 until row 6e is
+merged** (the new screens, and the notes example removed): the first deploy would create the notes table.
 
-1. **D1:** create the database `ingest-content` and put its id in `wrangler.jsonc` (today a placeholder, so a deploy
-   fails instead of using another database).
+1. **D1:** database `ingest-content` (done; its id is in `wrangler.jsonc`).
 2. **Team domain:** `joakososa.cloudflareaccess.com` (done; in `wrangler.jsonc` as `vars.TEAM_DOMAIN`).
-3. **Access application** (before the first deploy, so the domain is protected from the moment it exists): Zero Trust
-   → Access → Applications → Add → Self-hosted, domain `ingest.joakososa.dev`. Policy: Allow, include Emails =
-   Joaquin's email. Session duration: 1 month. Copy the **Application Audience (AUD) tag**.
+3. **Access application** (done; before the first deploy, so the domain is protected from the moment it exists): Zero
+   Trust → Access controls → Applications → Create new application → Self-hosted and private → Add public hostname,
+   `ingest.joakososa.dev`. Policy: Allow, include Emails = Joaquin's email. Session duration: 1 month. Copy the
+   **Application Audience (AUD) tag** for step 5.
 4. **Deploy on merge (Workers Builds):** Workers & Pages → Create → Import a repository → `joakososa/ingest-content`.
    - Build command `npm run check`; deploy command `npm run deploy` (applies the D1 migrations, then deploys);
      production branch `main`.
@@ -95,9 +96,9 @@ Not done yet: it is row 6g of [docs/PLAN.md](docs/PLAN.md) and comes after the A
    - The first build creates the Worker. Until step 5 is done, `/api` answers 500 on purpose (fails closed).
 5. **Worker secrets** (Workers & Pages → ingest-content → Settings → Variables and Secrets, type *Secret*):
    `POLICY_AUD` = the AUD tag, `ALLOWED_EMAIL` = Joaquin's email. Secrets are kept across deploys.
-6. **Login of the sending script** (ADR-0020, The engine sends its results with Access Managed OAuth): the Access
-   application → Edit → Advanced settings → **Managed OAuth** on, loopback clients allowed, access token 15 minutes,
-   grant session 30 days.
+6. **Login of the sending script** (done; ADR-0020, The engine sends its results with Access Managed OAuth): the
+   Access application → Edit → Advanced settings → **Managed OAuth** on, loopback clients allowed, localhost clients
+   off, no redirect URIs, access token 15 minutes, grant session 30 days.
 7. **Checklist after the first deploy:**
    - [ ] `https://ingest.joakososa.dev` asks for the Access login, then opens.
    - [ ] Workers & Pages → ingest-content → Settings → Domains & Routes: **workers.dev and Preview URLs disabled**.

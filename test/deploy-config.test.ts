@@ -14,6 +14,9 @@ describe("Deploy configuration (wrangler.jsonc)", () => {
     expect(config.name).toBe("ingest-content");
     expect(config.routes).toEqual([{ pattern: "ingest.joakososa.dev", custom_domain: true }]);
     expect(config.d1_databases.map((d: { database_name: string }) => d.database_name)).toEqual(["ingest-content"]);
+    expect(config.d1_databases.map((d: { database_id: string }) => d.database_id)).toEqual([
+      "90577298-e60a-41dd-9148-476fbe1d74e0",
+    ]);
     expect(wranglerText).not.toContain("9a0fefef-30ef-4750-8af5-26747ee70772"); // ping's database
   });
 

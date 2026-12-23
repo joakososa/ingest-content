@@ -2,8 +2,8 @@
 
 Build order and status. Updated by Claude in every PR.
 
-The code, specs and ADRs 0001–0014 come from the `ping` template; the Worker and the PWA still show its notes
-example until row 6e. First a **local MVP** (ADR-0015, Local MVP before the cloud app): see that videos
+The code, specs and ADRs 0001–0014 come from the `ping` template; the API still has its notes example
+until row 6e2. First a **local MVP** (ADR-0015, Local MVP before the cloud app): see that videos
 are processed and that the summaries are useful before building the cloud app.
 
 | # | PR | Status | Depends on |
@@ -26,11 +26,13 @@ are processed and that the summaries are useful before building the cloud app.
 | 6b | Design of the first delivery: ADRs 0020 (the engine sends results with OAuth), 0021 (reading state), 0022 (no MCP connector), draft contracts in `docs/contracts/app/`, architecture | Done (2026-12-22, #22) |  |
 | 6c | Worker and PWA: rename `ping` to `ingest-content` (`ingest.joakososa.dev`), remove the MCP connector | Done (2026-12-22, #23) |  |
 | 6d | API and database: items, reading state, kept sections, record of changes (`TALK`, `NEWS`, `SYNC`, `LOG`) | Done (2026-12-22, #24) |  |
-| 6e | PWA: Noticias, Charlas one section at a time, Para ver; the notes example goes (its screen, API and table) | Not started | Its requirements that speak of notes (`PWA-02` to `PWA-07`) agreed again with Joaquin; 6g to be used for real |
-| 6f | Engine: script that sends the results (`engine/send.py`, `SYNC`) | In review | — |
-| 6g | Cloudflare setup: database, Worker, address, Access application with Managed OAuth, secrets | Not started | 6e merged (so the notes table is never created); steps only Joaquin can do |
+| 6e | PWA: Noticias, Charlas one section at a time, Para ver (`TALK`, `NEWS`, `PWA`) | In review | — |
+| 6e2 | The notes example goes: its API, table, spec and contracts | In progress | 6e merged (the page used the notes until then) |
+| 6f | Engine: script that sends the results (`engine/send.py`, `SYNC`) | Done (2026-12-22, #25) |  |
+| 6g | Cloudflare setup: database, Worker, address, Access application with Managed OAuth, secrets | In progress: database and Access first | Connecting the deploy waits for 6e and 6e2 merged (so the notes table is never created); steps only Joaquin can do |
 | 6h | First upload from Joaquin's PC: check the real login (docs/tests/sync.md), then add the sending step at the end of `/procesar` (SYNC-01) | Not started | 6f, 6g; Joaquin's PC |
-| 7 | Second delivery (capture): share a video from YouTube on Android (`CAP`), specs first | Not started | 6e, 6h |
+| 7 | Second delivery (capture): share a video from YouTube on Android (`CAP`), specs first | In progress: specs | Its code: 6e2 (same API files and contracts) |
 
-**Parallel work:** 6e and 6f can run at the same time (page against Python): they share only the contract of the API, so
-a change to it is agreed first. 6g and 6h need Joaquin and his PC: nothing else runs scripts there at the same time.
+**Parallel work:** 6e, 6e2, the first steps of 6g and the specs of 7 run at the same time. 6e touches the page and its
+browser tests; 6e2 the API and its contracts, so the code of 7 waits for it. 6g and 6h need Joaquin and his PC: nothing
+else runs scripts there at the same time.

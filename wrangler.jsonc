@@ -21,8 +21,7 @@
     {
       "binding": "DB",
       "database_name": "ingest-content",
-      // Placeholder until the database exists (row 6g of docs/PLAN.md): a deploy fails instead of using another one.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "90577298-e60a-41dd-9148-476fbe1d74e0",
       "migrations_dir": "migrations"
     }
   ],
