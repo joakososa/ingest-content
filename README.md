@@ -1,8 +1,9 @@
 # ingest-content
 
 Joaquin's personal inbox of videos: an engine on his PC turns YouTube videos into **news cards** and **talk sheets**,
-which he reads instead of watching everything. Today he reads them in a local viewer; the app to read them on the
-phone is being built (status in [docs/PLAN.md](docs/PLAN.md)).
+which he reads instead of watching everything. The app to read them on the phone is deployed at
+`ingest.joakososa.dev`, still without content; until the first upload he reads them in a local viewer (status in
+[docs/PLAN.md](docs/PLAN.md)).
 
 Created from the [`ping`](https://github.com/joakososa/ping) template: a Cloudflare Worker with a D1 database behind
 Cloudflare Access, and an installable PWA. How it all fits: [docs/architecture.md](docs/architecture.md).
@@ -58,7 +59,7 @@ uv run viewer/serve.py                                  # local viewer at http:/
 | `engine/results.py`, `engine/schemas/result.schema.json` | Validates a news card or talk sheet (shape, timestamps within the duration) and keeps it as `result.json` (ENG-04, ENG-05, ENG-07) |
 | `engine/save_result.py`, `engine/report.py` | Commands to keep a result and to report a processing run (ENG-06) |
 | `engine/pending.py` | Lists the pending items (or named ones, to process again) with what deciding their kind needs (ENG-03, ENG-07) |
-| `engine/send.py`, `engine/access_login.py` | Sends to the app the results it does not have (SYNC-01, SYNC-02), and the login it needs (ADR-0020). It works once the app is deployed (row 6g of the plan) |
+| `engine/send.py`, `engine/access_login.py` | Sends to the app the results it does not have (SYNC-01, SYNC-02), and the login it needs (ADR-0020). |
 | `engine/prompts/news.md`, `engine/prompts/talk.md` | Prompts of the Sonnet subagents: news card (VIEW-02) and talk sheet (VIEW-03), in Spanish (VIEW-04) |
 | `.claude/commands/procesar.md` | `/procesar` in Claude Code: decides news or talk (asking when unclear), runs the subagents, keeps the results, reports (ENG-03 to ENG-06) |
 | `engine/tests/` | pytest tests, including the contract test of the item store |
@@ -81,15 +82,15 @@ That is on purpose (fail closed). The tests cover the API with locally signed to
 
 ## Setup (once, in Joaquin's personal Cloudflare account)
 
-Row 6g of [docs/PLAN.md](docs/PLAN.md). Steps 1, 2, 3 and 6 are done (2026-12-22). **Do not start step 4 until row 6e is
-merged** (the new screens, and the notes example removed): the first deploy would create the notes table.
+Done 2026-12-22 (row 6g of [docs/PLAN.md](docs/PLAN.md)). From then on, every merge to `main` deploys. The steps stay
+here to redo the setup.
 
 1. **D1:** database `ingest-content` (done; its id is in `wrangler.jsonc`).
 2. **Team domain:** `joakososa.cloudflareaccess.com` (done; in `wrangler.jsonc` as `vars.TEAM_DOMAIN`).
 3. **Access application** (done; before the first deploy, so the domain is protected from the moment it exists): Zero
    Trust → Access controls → Applications → Create new application → Self-hosted and private → Add public hostname,
-   `ingest.joakososa.dev`. Policy: Allow, include Emails = Joaquin's email. Session duration: 1 month. Copy the
-   **Application Audience (AUD) tag** for step 5.
+   `ingest.joakososa.dev`. Policy: Allow, include Emails = Joaquin's email. Session duration: 1 month. The
+   **Application Audience (AUD) tag** for step 5 is in Edit → Additional settings.
 4. **Deploy on merge (Workers Builds):** Workers & Pages → Create → Import a repository → `joakososa/ingest-content`.
    - Build command `npm run check`; deploy command `npm run deploy` (applies the D1 migrations, then deploys);
      production branch `main`.
@@ -104,7 +105,9 @@ merged** (the new screens, and the notes example removed): the first deploy woul
    Access application → Edit → Advanced settings → **Managed OAuth** on, loopback clients allowed, localhost clients
    off, no redirect URIs, access token 15 minutes, grant session 30 days.
 7. **Checklist after the first deploy:**
-   - [ ] `https://ingest.joakososa.dev` asks for the Access login, then opens.
-   - [ ] Workers & Pages → ingest-content → Settings → Domains & Routes: **workers.dev and Preview URLs disabled**.
-   - [ ] `curl -i https://ingest.joakososa.dev/api/me` without logging in does not return the email.
+   - [x] `https://ingest.joakososa.dev` asks for the Access login, then opens. Check it in a private window: with an
+         Access session already open (another system), it opens without asking.
+   - [x] Workers & Pages → ingest-content → Settings → Domains & Routes: **workers.dev and Preview URLs disabled**.
+   - [x] `curl -i https://ingest.joakososa.dev/api/me` without logging in answers `401` and not the email, with a
+         `WWW-Authenticate` header that points to the login for scripts (Managed OAuth).
    - [ ] Install on Android (Chrome menu → Add to home screen / Install app).
