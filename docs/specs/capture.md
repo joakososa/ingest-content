@@ -1,6 +1,6 @@
 # Spec: Sharing a video to the app (`CAP`)
 
-- Status: Agreed with Joaquin (2026-12-22), except CAP-06, still proposed; second delivery of the cloud app
+- Status: Agreed with Joaquin (2026-12-22; CAP-06, 2026-12-23); second delivery of the cloud app
 - Decisions: ADR-0023 (How a shared video gets in)
 - Tests: recorded in `docs/tests/capture.md` (with the code)
 
