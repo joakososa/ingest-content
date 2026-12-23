@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests. Two projects, each against its own TEST-ONLY server:
-// - "pwa": the PWA (docs/specs/pwa.md), against e2e/worker.ts, a Worker that plays Cloudflare Access;
+// - "pwa": the PWA (docs/specs/pwa.md, talks.md, news.md and capture.md), against e2e/worker.ts, a Worker that plays Cloudflare Access;
 // - "viewer": the local viewer (docs/specs/viewer.md, ADR-0017), against viewer/serve.py on invented items
 //   (e2e/start-viewer.py, needs uv).
 // PW_CHROME_PATH lets a machine without Playwright's own browser use an installed Chrome.
@@ -21,7 +21,7 @@ export default defineConfig({
   projects: [
     {
       name: "pwa",
-      testMatch: "pwa.spec.ts",
+      testMatch: ["pwa.spec.ts", "capture.spec.ts"],
       use: { ...devices["Pixel 7"], browserName: "chromium", launchOptions, baseURL: "http://localhost:8788" },
     },
     {
