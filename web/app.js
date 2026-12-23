@@ -1,7 +1,8 @@
-// The PWA (docs/specs/news.md, talks.md and pwa.md; ADR-0009, PWA freshness: refresh on open and focus, cached shell).
+// The PWA (docs/specs/news.md, talks.md, capture.md and pwa.md; ADR-0009, PWA freshness: refresh on open and focus, cached shell).
 // Plain JS, no framework, no build step. Every text of the contents is set as text, never as markup.
 
-import { get, Offline, pending, queue, sendPending, SessionExpired } from "./api.js";
+import { get, Offline, pending, queue, sendPending as send, SessionExpired, unqueue } from "./api.js";
+import { sharedIn } from "./share.js";
 
 const TALK_TYPES = { conference: "Conferencia", interview: "Entrevista", essay: "Ensayo" };
 const RETRY_MS = 30_000;
@@ -10,10 +11,12 @@ const END = Infinity; // the screen after the last section
 const $ = (selector) => document.querySelector(selector);
 
 // What the server answered, with the marks still to be sent applied. Lives only in memory (PWA-09).
-const data = { news: null, talks: null, kept: null, talk: null };
+const data = { news: null, talks: null, kept: null, talk: null, captures: null };
 const showClosed = { news: false, talks: false };
 let at = 0; // the second of the section on the screen: it survives a refresh with other sections (PWA-03)
 let openedFromList = false;
+let shared = null; // the last shared video, as the app answered it, to confirm it (CAP-01, CAP-03)
+let lookingFor = null; // the news card to show when its list is drawn
 
 // ---------- small helpers ----------
 
@@ -83,6 +86,8 @@ function mark(path, body) {
 /** The effect of a mark on what is on the screen. */
 function apply({ path, body }) {
   const [, , kind, id, what, second] = path.split("/");
+  if (kind === "captures") return applyCapture(id, what, body);
+  if (what === "status" && shared?.id === id && shared.item) shared.item.status = body.status;
   const inList = data[kind]?.find((item) => item.video.id === id);
   const talk = kind === "talks" && data.talk?.video.id === id ? data.talk : null;
   if (what === "status") {
@@ -111,6 +116,27 @@ function applyKept(id, t, { kept, watched }, talk) {
   if (group) group.sections = change(group.sections);
   data.kept = data.kept.filter((g) => g.sections.length);
 }
+
+function applyCapture(id, what, body) {
+  if (what !== "status" || !data.captures) return; // a video still to be sent is drawn from the queue
+  if (body.status === "removed") data.captures = data.captures.filter((capture) => capture.id !== id);
+  const capture = data.captures.find((c) => c.id === id);
+  if (capture) Object.assign(capture, { status: body.status, reason: null });
+}
+
+const CAPTURE = /^\/api\/captures\/([\w-]+)$/;
+
+/** The answer to a shared video says whether it is new, waiting, failed or ready. */
+function onSent(path, status, answer) {
+  const id = CAPTURE.exec(path)?.[1];
+  if (!id || !answer) return;
+  revision++; // the list asked for before does not have it
+  if (shared?.id !== id) return;
+  shared = { ...answer, isNew: status === 201 };
+  if (screen().name === "captures") render();
+}
+
+const sendPending = () => send(onSent);
 
 async function sync() {
   try {
@@ -143,14 +169,15 @@ function clearNotice() {
   $("#notice").hidden = true;
 }
 
+const unsent = () => (pending().length ? "Lo último que hiciste queda en el celular y se envía solo cuando se pueda." : "");
+
 function handleError(error, wanted = "") {
   clearTimeout(retry);
   if (error instanceof SessionExpired) {
-    return showNotice("Tu sesión venció.", { label: "Entrar de nuevo", run: () => location.reload() });
+    return showNotice(["Tu sesión venció.", unsent()].filter(Boolean).join(" "), { label: "Entrar de nuevo", run: () => location.reload() });
   }
-  const waiting = pending().length ? "Lo que marcaste todavía no se guardó: se envía solo cuando se pueda." : "";
   const what = error instanceof Offline ? "Sin conexión." : "Algo salió mal.";
-  showNotice([what, wanted, waiting].filter(Boolean).join(" "));
+  showNotice([what, wanted, unsent()].filter(Boolean).join(" "));
   if (!(error instanceof Offline)) console.error(error);
   // A weak signal does not always fire "online".
   retry = setTimeout(load, RETRY_MS);
@@ -187,7 +214,7 @@ function load() {
     } finally {
       loading = null;
       $("#app").setAttribute("aria-busy", "false");
-      if (!drawn) render();
+      if (!drawn || !data[screen().name]) render();
     }
   })();
   return loading;
@@ -200,6 +227,7 @@ async function fetchScreen({ name, id }) {
     name === "news" ? lists("news", showClosed.news ? ["open", "done"] : ["open"])
     : name === "talks" ? lists("talks", showClosed.talks ? ["open", "done", "discarded"] : ["open"])
     : name === "talk" ? get(`/api/talks/${id}`)
+    : name === "captures" ? get("/api/captures")
     : null,
   ]);
   return name === "kept" ? { kept } : { kept, [name]: own };
@@ -233,7 +261,7 @@ document.addEventListener("pointercancel", released, true);
 
 // ---------- screens ----------
 
-const SCREENS = { "#noticias": "news", "#charlas": "talks", "#para-ver": "kept" };
+const SCREENS = { "#noticias": "news", "#charlas": "talks", "#para-ver": "kept", "#en-espera": "captures" };
 
 function screen() {
   const id = /^#charla\/([\w-]+)$/.exec(location.hash)?.[1];
@@ -266,7 +294,7 @@ async function openTalk(id) {
     render();
     return load();
   }
-  openedFromList = true;
+  openedFromList = screen().name === "talks";
   location.hash = `#charla/${id}`; // route() draws it
 }
 
@@ -290,7 +318,7 @@ function closedToggle(kind, showLabel, hideLabel) {
 }
 
 function newsScreen() {
-  const card = (item) => el("article", { class: "card" },
+  const card = (item) => el("article", { class: "card", "data-id": item.video.id },
     videoTitle(item.video),
     meta(item.video),
     el("p", {}, item.summary),
@@ -345,6 +373,72 @@ function keptScreen() {
     data.kept.length
       ? data.kept.map(({ video, sections }) => el("article", { class: "card" }, videoTitle(video), meta(video), sections.map((k) => section(video.id, k))))
       : empty("Las partes que marques con «Ver después» aparecen acá, para abrirlas en YouTube cuando puedas mirar el video."));
+}
+
+const SHARED_TEXT = {
+  invalid: () => ["No se guardó", "Eso no es un link a un video de YouTube."],
+  queued: () => ["Guardado en el celular", "Falta enviarlo a la app: se envía solo cuando se pueda."],
+  waiting: ({ isNew }) =>
+    isNew
+      ? ["Guardado", "Se procesa la próxima vez que uses el motor en la PC."]
+      : ["Ya lo habías compartido", "Está esperando a que uses el motor en la PC."],
+  failed: ({ reason }) => ["Ya lo habías compartido, pero no se pudo procesar", reason],
+  ready: ({ item }) => [
+    "Ya está en la app",
+    { open: "", done: item.kind === "news" ? "La marcaste como vista." : "Ya la terminaste.", discarded: "La descartaste." }[item.status],
+  ],
+};
+
+/** What happened with the video just shared. */
+function sharedCard() {
+  const [title, text] = SHARED_TEXT[shared.status](shared);
+  const { id, item } = shared;
+  const open = () => {
+    if (item.kind === "talk") return openTalk(id);
+    showClosed.news = item.status !== "open";
+    lookingFor = id;
+    location.hash = "#noticias";
+  };
+  const recover = () => mark(`/api/${item.kind === "news" ? "news" : "talks"}/${id}/status`, { status: "open" });
+  return el("section", { id: "shared", class: "card", role: "status" },
+    el("h2", {}, title),
+    shared.title ? el("p", {}, shared.title) : null,
+    text ? el("p", { class: "meta" }, text) : null,
+    item
+      ? el("div", { class: "row" },
+          button("Abrir", "open-shared", open, { kind: "primary" }),
+          item.status !== "open" ? button("Recuperar", "recover-shared", recover) : null)
+      : null);
+}
+
+function capturesScreen() {
+  const remove = (id, queued) => {
+    if (shared?.id === id) shared = null;
+    if (!queued) return mark(`/api/captures/${id}/status`, { status: "removed" });
+    unqueue(`/api/captures/${id}`);
+    render();
+  };
+  const entry = ({ id, title, status, reason }) => el("li", { "data-id": id },
+    el("div", {}, videoLink(id, null, {}, title ?? `youtu.be/${id}`)),
+    el("p", { class: "meta" }, { queued: "Sin enviar todavía", waiting: "Esperando al motor de la PC", failed: `No se pudo procesar: ${reason}` }[status]),
+    el("div", { class: "row" },
+      status === "failed"
+        ? button("Volver a intentar", `retry-${id}`, () => mark(`/api/captures/${id}/status`, { status: "waiting" }))
+        : null,
+      button("Quitar", `remove-${id}`, () => remove(id, status === "queued"))));
+
+  const queued = pending()
+    .filter(({ path }) => CAPTURE.test(path))
+    .map(({ path, body }) => ({ id: CAPTURE.exec(path)[1], title: body.title, status: "queued" }));
+  const known = (data.captures ?? []).filter((capture) => !queued.some((q) => q.id === capture.id));
+  const all = [...queued.reverse(), ...known];
+  return el("div", { class: "scroll" },
+    shared ? sharedCard() : null,
+    all.length ? el("ul", { id: "waiting", class: "waiting" }, all.map(entry)) : null,
+    !all.length && data.captures && !shared
+      ? empty("No hay videos en espera. Para agregar uno, tocá Compartir en YouTube y elegí Ingest.")
+      : null,
+    !data.captures ? empty(loading ? "Cargando…" : "No se pudo cargar el resto de la lista.") : null);
 }
 
 function talkScreen() {
@@ -432,7 +526,7 @@ function quality(id, q) {
 
 // ---------- drawing ----------
 
-const DRAW = { news: newsScreen, talks: talksScreen, kept: keptScreen, talk: talkScreen };
+const DRAW = { news: newsScreen, talks: talksScreen, kept: keptScreen, talk: talkScreen, captures: capturesScreen };
 let drawn = null; // which screen is drawn, null when it has no contents yet
 
 /** Draws the current screen again. On the same screen, the scroll and the focus stay where they were. */
@@ -440,7 +534,8 @@ function render() {
   drawLater = false;
   const { name, id } = screen();
   const view = $("#view");
-  const ready = data[name] && (name !== "talk" || data.talk.video.id === id);
+  // The shared videos kept on the phone are shown even when the app's list cannot be loaded (CAP-04).
+  const ready = name === "captures" || (data[name] && (name !== "talk" || data.talk.video.id === id));
   const now = ready ? `${name}/${name === "talk" ? `${id}/${at}` : ""}` : null;
   const same = now !== null && now === drawn;
   const scroll = same ? (view.querySelector(".scroll")?.scrollTop ?? 0) : 0;
@@ -450,6 +545,11 @@ function render() {
   view.replaceChildren(...[ready ? DRAW[name]() : loading ? empty("Cargando…") : empty("No se pudo cargar.")].flat());
   drawn = now;
   drawTabs(name);
+  if (name === "news" && lookingFor && ready) {
+    const card = view.querySelector(`[data-id="${CSS.escape(lookingFor)}"]`);
+    if (card) lookingFor = null;
+    card?.scrollIntoView();
+  }
   if (scroll) view.querySelector(".scroll").scrollTop = scroll;
   if (sameTalk) view.querySelector(".reading h2").focus({ preventScroll: true }); // read aloud from the new section
   else if (focused) view.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
@@ -458,13 +558,21 @@ function render() {
 function drawTabs(name) {
   const waiting = (data.kept ?? []).flatMap((group) => group.sections).filter((k) => !k.watchedAt).length;
   $("#tab-kept").textContent = waiting ? `Para ver (${waiting})` : "Para ver";
-  for (const [tab, active] of [["news", name === "news"], ["talks", name === "talks" || name === "talk"], ["kept", name === "kept"]]) {
+  for (const [tab, active] of [["news", name === "news"], ["talks", name === "talks" || name === "talk"], ["kept", name === "kept"], ["captures", name === "captures"]]) {
     if (active) $(`#tab-${tab}`).setAttribute("aria-current", "page");
     else $(`#tab-${tab}`).removeAttribute("aria-current");
   }
 }
 
 // ---------- startup ----------
+
+const arrived = sharedIn(location.search);
+if (arrived) {
+  // Kept on the phone before anything else, and out of the address so that reloading does not share it again.
+  if (arrived.id) queue({ path: `/api/captures/${arrived.id}`, body: { title: arrived.title } });
+  shared = { ...arrived, status: arrived.id ? "queued" : "invalid" };
+  history.replaceState(null, "", "/#en-espera");
+}
 
 window.addEventListener("hashchange", route);
 document.addEventListener("visibilitychange", () => {

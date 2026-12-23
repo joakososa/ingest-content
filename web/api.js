@@ -34,8 +34,8 @@ export async function get(path) {
   }
 }
 
-// ---------- marks still to be sent ----------
-// The only thing of Joaquin's that the phone keeps: `{path, body}` of each PUT, never cards or sheets. A PUT says the
+// ---------- marks and shared videos still to be sent ----------
+// The only thing of Joaquin's that the phone keeps: `{path, body}` of each PUT, never cards or sheets (PWA-09, CAP-04). A PUT says the
 // final state, so for each path only the last mark matters and sending it twice is harmless.
 
 const KEY = "ingest.pending";
@@ -63,18 +63,26 @@ export function queue(mark) {
   save([...pending().filter((m) => m.path !== mark.path), mark]);
 }
 
+export function unqueue(path) {
+  save(pending().filter((m) => m.path !== path));
+}
+
 let sending = null;
 
-/** Sends what is pending, one at a time. Answers whether the server refused any mark (those are forgotten). */
-export function sendPending() {
+/**
+ * Sends what is pending, one at a time, and calls `onSent(path, status, answer)` for each one that was accepted. Answers
+ * whether the server refused any mark (those are forgotten).
+ */
+export function sendPending(onSent) {
   sending ??= (async () => {
     let refused = false;
     for (let mark = pending()[0]; mark; mark = pending()[0]) {
       const res = await call("PUT", mark.path, mark.body);
-      if (!res.ok) refused = true;
       // If it was marked again meanwhile, the new mark stays in the queue.
       const sent = JSON.stringify(mark);
       save(pending().filter((m) => JSON.stringify(m) !== sent));
+      if (res.ok) onSent(mark.path, res.status, await res.json().catch(() => null));
+      else refused = true;
     }
     return refused;
   })().finally(() => (sending = null));

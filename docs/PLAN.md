@@ -34,7 +34,7 @@ are processed and that the summaries are useful before building the cloud app.
 | 7a | Second delivery (capture): spec `CAP` and ADR-0023 (how a shared video gets in) | Done (2026-12-22, #28) |  |
 | 7b | API and database: shared videos that wait, fail, or are removed (`CAP`, `LOG`) | Done (2026-12-22, #30) | 6e2 (same API files and contracts) |
 | 7c | Engine: `/procesar` takes the videos waiting in the app and reports the ones that fail (CAP-06) | In review | 7b (its contract) |
-| 7d | PWA: Android's share menu, queue on the device, list of waiting and failed videos (CAP-01 to CAP-05) | Not started | 7b (its contract) |
+| 7d | PWA: Android's share menu, queue on the device, list of waiting and failed videos (CAP-01 to CAP-05) | In review | 7b (its contract) |
 | 7e | Try it with Joaquin's phone and PC: what YouTube sends when sharing, sharing with the session expired | Not started | 7c, 7d, 6h; his phone and PC |
 
 **Parallel work:** 6e2 goes first, because 7b uses the same API files and contracts; the first steps of 6g go beside
