@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from engine import import_prototype, load_playlist, pending, report, save_result, store
+from engine import import_prototype, load_playlist, load_shared, pending, report, save_result, store
 from engine.tests.conftest import INVENTED_TRANSCRIPT, invented_metadata
 
 VIDEO = "emoji000001"
@@ -77,7 +77,8 @@ def test_ENG_06_report_and_save_result_print_on_a_windows_console(emoji_item, wi
     assert "no es JSON" in out and "rechazado" in out
 
 
-@pytest.mark.parametrize("module", [load_playlist, import_prototype], ids=["load_playlist", "import_prototype"])
+@pytest.mark.parametrize("module", [load_playlist, load_shared, import_prototype],
+                         ids=["load_playlist", "load_shared", "import_prototype"])
 def test_ENG_06_every_command_writes_utf_8(module, monkeypatch):
     # Given a Windows console
     console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")

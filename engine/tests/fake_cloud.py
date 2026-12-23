@@ -1,6 +1,6 @@
-"""A fake cloud app behind a fake Cloudflare Access, on 127.0.0.1, for the tests of the sending script (SYNC-01,
-ADR-0020). It plays what the script talks to: Access's OAuth (discovery, client registration, browser login with
-PKCE, tokens and their renewal) and the two `/api/sync` operations. It is strict: a request that Access would refuse
+"""A fake cloud app behind a fake Cloudflare Access, on 127.0.0.1, for the tests of the scripts that talk to the app
+(SYNC-01, CAP-06, ADR-0020). It plays what the script talks to: Access's OAuth (discovery, client registration, browser login with
+PKCE, tokens and their renewal) and the `/api/sync` operations. It is strict: a request that Access would refuse
 is refused here, so the tests notice. Everything is invented.
 """
 
@@ -36,6 +36,8 @@ class MemoryVault:
 class FakeCloud:
     def __init__(self) -> None:
         self.items: dict[str, dict] = {}  # what the app has: id → the last body received
+        self.captures: dict[str, str] = {}  # videos shared from the phone: id → waiting, failed or removed
+        self.reasons: dict[str, str] = {}  # id → why it failed, as the script said
         self.requests: list[tuple[str, str]] = []
         self.refuse: dict[str, str] = {}  # id → why the app refuses it
         self.broken: set[str] = set()  # ids that make the app fail with 500
@@ -170,6 +172,10 @@ class FakeCloud:
                 return self._api(method, path, body, headers)
         if (method, path) == ("GET", "/api/sync/items"):
             return 200, [{"id": key, "writtenAt": _utc(item["writtenAt"])} for key, item in self.items.items()], {}
+        if (method, path) == ("GET", "/api/sync/captures"):
+            return 200, [self._capture(key) for key, status in self.captures.items() if status == "waiting"], {}
+        if path.startswith("/api/sync/captures/"):
+            return self._fail(path.split("/")[4], json.loads(body))
         video_id = path.removeprefix("/api/sync/items/")
         if video_id in self.broken:
             return 500, {"error": "Internal error"}, {}
@@ -178,6 +184,21 @@ class FakeCloud:
         created = video_id not in self.items
         self.items[video_id] = json.loads(body)
         return 201 if created else 200, {"id": video_id, "writtenAt": _utc(self.items[video_id]["writtenAt"])}, {}
+
+    def _capture(self, video_id: str) -> dict:
+        return {"id": video_id, "title": None, "sharedAt": "2026-12-22T10:00:00.000Z",
+                "status": self.captures[video_id], "reason": self.reasons.get(video_id), "item": None}
+
+    def _fail(self, video_id: str, body: dict) -> tuple[int, object, dict]:
+        if video_id in self.broken:
+            return 500, {"error": "Internal error"}, {}
+        if set(body) != {"reason"} or not body["reason"].strip() or len(body["reason"]) > 500:
+            return 400, {"error": "reason"}, {}
+        if video_id not in self.captures:
+            return 404, {"error": "Not found"}, {}
+        if self.captures[video_id] == "waiting":
+            self.captures[video_id], self.reasons[video_id] = "failed", body["reason"]
+        return 200, self._capture(video_id), {}
 
 
 def _utc(moment: str) -> str:
