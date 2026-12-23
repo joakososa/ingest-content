@@ -117,16 +117,19 @@ def check_transcript(text: str) -> str | None:
 
 
 def create_item(data_dir: Path, video_id: str, *, status: str, origin: str, added_at: str,
-                reason: str | None = None, files: dict[str, str | Path]) -> None:
+                reason: str | None = None, files: dict[str, str | Path], replace_failed: bool = False) -> None:
     """Creates the item's folder with its record and `files` (name → text, or a file to copy).
 
     The folder is built aside (a name starting with ".") and moved into place at the end, so a failure leaves
-    nothing and a reader never sees half an item. Refuses to replace an item that exists.
+    nothing and a reader never sees half an item. Refuses to replace an item that exists, except a failed one with
+    `replace_failed` (its video is tried again, CAP-06); if that does not work, the failed one stays.
     """
     import shutil
     import tempfile
 
-    if has_item(data_dir, video_id):
+    target = item_dir(data_dir, video_id)
+    replaces = replace_failed and target.exists() and read_item(data_dir, video_id)["status"] == FAILED
+    if target.exists() and not replaces:
         raise FileExistsError(f"the item {video_id} already exists")
     items = items_dir(data_dir)
     items.mkdir(parents=True, exist_ok=True)
@@ -141,7 +144,10 @@ def create_item(data_dir: Path, video_id: str, *, status: str, origin: str, adde
             "video_id": video_id, "status": status, "added_at": added_at, "origin": origin, "reason": reason,
             "processed_at": None, "rejected_reason": None,
         })
-        _move_into_place(work, item_dir(data_dir, video_id))
+        if replaces:
+            _replace(work, target)
+        else:
+            _move_into_place(work, target)
     except BaseException:
         shutil.rmtree(work, ignore_errors=True)
         raise
@@ -159,6 +165,19 @@ def _rename(src: Path, dst: Path) -> None:
 
 def _pause(seconds: float) -> None:
     time.sleep(seconds)
+
+
+def _replace(work: Path, target: Path) -> None:
+    import shutil
+
+    old = work.with_name(work.name.replace(".new-", ".old-", 1))
+    _move_into_place(target, old)
+    try:
+        _move_into_place(work, target)
+    except BaseException:
+        _move_into_place(old, target)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
 
 
 def _move_into_place(work: Path, target: Path) -> None:

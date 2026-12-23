@@ -7,7 +7,7 @@ apiVersion: v3.2.0
 kind: DataContract
 id: ingest-content-local-store
 name: local-store
-version: 1.4.0
+version: 1.5.0
 status: active
 description:
   purpose: >-
@@ -27,7 +27,8 @@ description:
     (reasons) in Spanish.
   limitations: >-
     Only on Joaquin's PC. Items are never deleted by the engine or the viewer (ADR-0006, Soft delete and audit
-    log, applies in spirit: nothing is removed). The only thing removed is a row of `seen.json`, when an item is
+    log, applies in spirit: nothing is removed). A failed item is replaced whole when its video is shared from the
+    phone and tried again (ADR-0023). The only thing removed is a row of `seen.json`, when an item is
     unmarked (Joaquin, 2026-12-18): it is a mark, not data. Not shared between processes running at the same time.
 servers:
   - server: local
@@ -86,6 +87,7 @@ schema:
         enum:
           - { value: prototype, description: "Imported from the prototype Ingest-AI (ENG-09, ADR-0018)" }
           - { value: playlist, description: "Added from a YouTube playlist (ENG-01)" }
+          - { value: share, description: "Shared from the phone (CAP-06, ADR-0023)" }
         description: How the item entered the inbox.
       - name: reason
         physicalType: string

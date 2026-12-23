@@ -1,4 +1,4 @@
-"""Joaquin's login for the engine's sending script (ADR-0020, The engine sends its results with Access Managed OAuth).
+"""Joaquin's login for the engine's scripts that talk to the app (ADR-0020, The engine sends its results with Access Managed OAuth).
 
 The app is behind Cloudflare Access. The first time, and when the permission expires (30 days), the script opens the
 browser, he logs in as always, and Access gives the script a token through a temporary server on 127.0.0.1 (OAuth
@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Protocol
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+APP_URL = "https://ingest.joakososa.dev"
 HTTP_TIMEOUT = 30  # seconds
 LOGIN_WAIT = 300  # seconds that the script waits for him to log in
 # Python's default name is often blocked by sites as a bot.
@@ -129,6 +130,20 @@ class AccessLogin:
     def expired(self) -> None:
         """The app no longer accepts the token: the next one is new."""
         self._access = None
+
+    def call(self, method: str, path: str, body: object = None) -> tuple[int, object]:
+        """(status, JSON) of the app's answer; a token that expired is renewed once."""
+        data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+        for _ in range(2):
+            headers = {"Authorization": f"Bearer {self.token()}", "Content-Type": "application/json"}
+            status, _, answer = request(method, self.url + path, body=data, headers=headers)
+            if status != 401:
+                break
+            self.expired()
+        try:
+            return status, json.loads(answer)
+        except ValueError:
+            return status, None
 
     # --- steps ---
 

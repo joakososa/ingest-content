@@ -32,6 +32,55 @@ def create(data_dir: Path) -> None:
                       reason="una razón inventada", files={})
 
 
+def test_CAP_06_a_failed_item_is_replaced_by_its_new_attempt(data_dir):
+    # Given a failed item
+    create(data_dir)
+
+    # When its video is tried again and now works
+    store.create_item(data_dir, VIDEO, status=store.PENDING, origin="share", added_at="2026-12-22T15:00:00+00:00",
+                      files={"transcript.md": "[00:00] texto inventado"}, replace_failed=True)
+
+    # Then only the new attempt is there
+    item = store.read_item(data_dir, VIDEO)
+    assert (item["status"], item["origin"], item["reason"]) == (store.PENDING, "share", None)
+    assert [p.name for p in store.items_dir(data_dir).iterdir()] == [VIDEO]
+
+
+def test_CAP_06_a_failed_item_stays_if_its_new_attempt_cannot_be_saved(data_dir, monkeypatch):
+    # Given a failed item, and a system that lets it be put aside but not the new one be put in its place
+    create(data_dir)
+    real = store._rename
+
+    def refuse_the_new_one(src: Path, dst: Path) -> None:
+        if src.name.startswith(".new-"):
+            raise PermissionError(5, "Acceso denegado")
+        real(src, dst)
+
+    monkeypatch.setattr(store, "_rename", refuse_the_new_one)
+    monkeypatch.setattr(store, "_pause", lambda seconds: None)
+
+    # When its video is tried again
+    with pytest.raises(PermissionError):
+        store.create_item(data_dir, VIDEO, status=store.PENDING, origin="share", added_at="2026-12-22T15:00:00+00:00",
+                          files={}, replace_failed=True)
+
+    # Then the failed item is where it was, and nothing is left aside
+    assert store.read_item(data_dir, VIDEO)["status"] == store.FAILED
+    assert [p.name for p in store.items_dir(data_dir).iterdir()] == [VIDEO]
+
+
+@pytest.mark.parametrize("status", [store.PENDING, store.READY])
+def test_CAP_06_an_item_that_did_not_fail_is_never_replaced(data_dir, status):
+    # Given an item that did not fail
+    store.create_item(data_dir, VIDEO, status=status, origin="playlist", added_at="2026-12-18T15:00:00+00:00", files={})
+
+    # When a new attempt tries to replace it
+    # Then it is refused
+    with pytest.raises(FileExistsError):
+        store.create_item(data_dir, VIDEO, status=store.PENDING, origin="share", added_at="2026-12-22T15:00:00+00:00",
+                          files={}, replace_failed=True)
+
+
 def test_ENG_06_a_new_item_folder_held_for_a_moment_is_moved_into_place_on_a_later_try(data_dir, monkeypatch):
     # Given a system that refuses to move the new folder twice and then lets it go
     calls, pauses = [], []

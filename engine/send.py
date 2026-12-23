@@ -30,9 +30,6 @@ from engine import access_login, store
 from engine.console import utf8_console
 from viewer.serve import SeenFileError, read_seen
 
-APP_URL = "https://ingest.joakososa.dev"
-
-
 class CannotSend(Exception):
     """Nothing else can be sent in this run; the message says why, in plain Spanish."""
 
@@ -96,21 +93,6 @@ def sync_item(data_dir: Path, video_id: str, *, seen: bool) -> dict:
 # --- Sending ------------------------------------------------------------------------------------------------------------
 
 
-def _call(login: access_login.AccessLogin, method: str, path: str, body: object = None) -> tuple[int, object]:
-    """(status, JSON) of the app's answer; a token that expired is renewed once."""
-    data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
-    for _ in range(2):
-        headers = {"Authorization": f"Bearer {login.token()}", "Content-Type": "application/json"}
-        status, _, answer = access_login.request(method, login.url + path, body=data, headers=headers)
-        if status != 401:
-            break
-        login.expired()
-    try:
-        return status, json.loads(answer)
-    except ValueError:
-        return status, None
-
-
 def _moment(date: str) -> datetime:
     return datetime.fromisoformat(date)
 
@@ -123,7 +105,7 @@ def send_results(data_dir: Path, login: access_login.AccessLogin) -> Report:
 
     report = Report()
     try:
-        status, answer = _call(login, "GET", "/api/sync/items")
+        status, answer = login.call("GET", "/api/sync/items")
         if status != 200 or not isinstance(answer, list):
             raise CannotSend(f"la app respondió con un error ({status})")
         in_app = {item["id"]: _moment(item["writtenAt"]) for item in answer}
@@ -133,7 +115,7 @@ def send_results(data_dir: Path, login: access_login.AccessLogin) -> Report:
             if in_app.get(video_id) == _moment(item["writtenAt"]):
                 report.unchanged += 1
                 continue
-            status, answer = _call(login, "PUT", f"/api/sync/items/{video_id}", item)
+            status, answer = login.call("PUT", f"/api/sync/items/{video_id}", item)
             if status == 201:
                 report.created.append(video_id)
             elif status == 200:
@@ -161,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     utf8_console()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, default=store.DEFAULT_DATA_DIR, help=argparse.SUPPRESS)
-    parser.add_argument("--url", default=APP_URL, help=argparse.SUPPRESS)
+    parser.add_argument("--url", default=access_login.APP_URL, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     try:
         login = access_login.AccessLogin(args.url, vault=access_login.SystemVault(), open_browser=webbrowser.open)

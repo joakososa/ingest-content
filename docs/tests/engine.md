@@ -165,7 +165,7 @@ Windows console with an emoji in a description).
 | --- | --- | --- |
 | ENG-06 | `test_ENG_06_pending_prints_emojis_on_a_windows_console` | On a cp1252 console, `pending.py` prints titles with emojis as UTF-8 instead of stopping |
 | ENG-06 | `test_ENG_06_report_and_save_result_print_on_a_windows_console` | `save_result.py` and `report.py` print their messages on a cp1252 console |
-| ENG-06 | `test_ENG_06_every_command_writes_utf_8[load_playlist, import_prototype]` | The other commands switch their output to UTF-8 too |
+| ENG-06 | `test_ENG_06_every_command_writes_utf_8[load_playlist, load_shared, import_prototype]` | The other commands switch their output to UTF-8 too |
 
 ### Checked by hand on Joaquin's PC (plan row 5)
 

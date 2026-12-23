@@ -38,6 +38,7 @@ on first use. Captured content goes to `data/`, which git ignores: never commit 
 uv run pytest                                          # engine tests (invented fixtures, no network)
 uv run engine/import_prototype.py <prototype folder>   # once: import Ingest-AI's transcripts as pending items
 uv run engine/load_playlist.py <playlist link> <N>     # add the next N videos of the playlist (last first)
+uv run engine/load_shared.py                            # add the videos shared from the phone (/procesar does it)
 uv run engine/pending.py [<video_id> …]                 # items to process (what /procesar starts from)
 # then, in Claude Code from the repo root: /procesar  (or /procesar <video_id> … to process those again)
 uv run engine/save_result.py <video_id> <result file>   # keep a card or sheet if it passes validation
@@ -51,6 +52,7 @@ uv run viewer/serve.py                                  # local viewer at http:/
 | `engine/store.py` | The local item store: `data/items/<video_id>/` with `item.json`, `metadata.json`, `transcript.md` |
 | `engine/import_prototype.py` | Imports the prototype's transcripts (ENG-09, ADR-0018); safe to run again |
 | `engine/load_playlist.py` | Adds the next N videos of a playlist, from the last toward the first (ENG-01, ENG-06); waits 5 s between videos (`--sleep`) |
+| `engine/load_shared.py` | Adds the videos shared from the phone and tells the app which ones failed (CAP-06, ADR-0023) |
 | `engine/captions.py` | Original language, caption track (never an automatic translation, ENG-02) and transcript file; from the prototype's `fetch_transcript.py` |
 | `engine/youtube.py` | The only code that talks to YouTube (yt-dlp), and yt-dlp's errors as reasons in plain words |
 | `engine/results.py`, `engine/schemas/result.schema.json` | Validates a news card or talk sheet (shape, timestamps within the duration) and keeps it as `result.json` (ENG-04, ENG-05, ENG-07) |
