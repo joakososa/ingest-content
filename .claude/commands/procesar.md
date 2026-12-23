@@ -24,7 +24,8 @@ With video ids in the arguments, skip this step.
 Run `uv run engine/pending.py $ARGUMENTS`. With no arguments it lists every pending item, oldest first; with video
 ids it lists those, pending or ready, to process them again (ENG-07). Each entry has the title, channel, duration,
 description, chapters, the reason its last result was refused (if any) and the paths of its `metadata.json` and
-`transcript.md`. If the list is empty, say so and stop.
+`transcript.md`. If the list is empty, say so and go to step 6: an earlier run may
+have left results without sending.
 
 If there are more than 20 items, tell Joaquin how many there are and ask whether to process all of them or the
 first 20.
@@ -72,8 +73,15 @@ When a subagent finishes, run `uv run engine/save_result.py <video_id> data/work
 
 Never edit `data/items/` by hand, and never write `result.json` yourself: only `engine/save_result.py` does.
 
-## 6. Report (ENG-06)
+## 6. Send the results to the app (SYNC-01)
 
-Run `uv run engine/report.py <every video_id of this run>` and show Joaquin its output, with the failed
-videos of step 1 and their reasons, followed by any videos whose kind you asked about, what he answered, and anything
-odd a subagent mentioned (e.g. a talk type the transcript contradicts). Leave the files in `data/work/` in place: they help to compare prompts.
+When every result is kept, run `uv run engine/send.py` once. It sends the ready results that the app does not have, also
+those of earlier runs. Like step 1, it may open the browser for Joaquin to log in. If it says that something was not
+sent, do not try to fix it: the results stay on the PC and go in the next run. Tell him why in the report.
+
+## 7. Report (ENG-06)
+
+Run `uv run engine/report.py <every video_id of this run>` (skip it if nothing was processed) and show Joaquin its
+output, with the failed videos of step 1 and their reasons and what step 6 said, followed by any videos whose kind you
+asked about, what he answered, and anything odd a subagent mentioned (e.g. a talk type the transcript contradicts).
+Leave the files in `data/work/` in place: they help to compare prompts.
