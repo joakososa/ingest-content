@@ -361,13 +361,17 @@ function talkScreen() {
     render();
   };
   const finish = () => {
-    setStatus("talks", talk, "done");
+    if (talk.status !== "done") setStatus("talks", talk, "done");
+  };
+  const finishAndLeave = () => {
+    finish();
     leaveTalk();
   };
   const next = () => {
     at = sections[index + 1]?.t ?? END;
     if (current.until > talk.readUntil) mark(`/api/talks/${id}/progress`, { readUntil: current.until });
     else render();
+    if (at === END) finish(); // now and not when leaving: he may close the app on the last screen
   };
   const toggleKept = () => {
     const kept = keptIn(current);
@@ -390,7 +394,7 @@ function talkScreen() {
         el("h2", { tabindex: -1 }, "Terminaste la charla"),
         el("p", { class: "text" }, keptText(talk.kept.length)),
         quality(id, talk.quality)),
-      el("footer", { class: "row" }, previous, button("Volver a Charlas", "finish", finish, { kind: "primary grow" })),
+      el("footer", { class: "row" }, previous, button("Volver a Charlas", "finish", finishAndLeave, { kind: "primary grow" })),
     ];
   }
   const kept = keptIn(current).length > 0;
@@ -400,7 +404,7 @@ function talkScreen() {
       videoLink(id, current.t, { class: "time" }, `▶ ${clock(current.t)}`),
       el("h2", { tabindex: -1 }, current.title),
       el("p", { class: "text" }, current.short),
-      button("Terminar acá, sin leer el resto", "finish", finish, { kind: "link" })),
+      button("Terminar acá, sin leer el resto", "finish", finishAndLeave, { kind: "link" })),
     el("footer", { class: "row" },
       previous,
       button(kept ? "✓ Para ver" : "Ver después", "keep", toggleKept, { kind: "toggle keep", pressed: yesNo(kept) }),

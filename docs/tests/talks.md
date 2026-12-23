@@ -37,5 +37,6 @@ the screens are `e2e/pwa.spec.ts` (Playwright, how it runs is in `docs/tests/pwa
 | TALK-03 | `TALK-03 it continues at the first section not read, also on another device` | Anterior only looks back; another browser opens at the next section |
 | TALK-04, TALK-05 | `TALK-04 TALK-05 a section is kept to watch later, watched and taken out of Para ver` | Ver después without leaving the talk, undo, the link to YouTube, watched and unmarked, Quitar |
 | TALK-06 | `TALK-06 a talk can be finished without reading the rest, and its kept sections stay` | It leaves the list, is among the finished ones and its section is still in Para ver |
+| TALK-06 | `TALK-06 a talk read to the end is finished at once, even if the app is closed on the last screen` | Terminar in the last section already takes it out of the list |
 | TALK-07 | `TALK-07 the started talks come first, and there is no count of talks left` | Order on the screen, and a tab without a number |
 | TALK-08 | `TALK-08 a section kept before the talk was split again shows as kept where it falls` | The mark of the old section shows in the new one that contains it, and can be undone there |

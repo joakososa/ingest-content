@@ -139,6 +139,21 @@ test.describe("Charlas", () => {
     await expect(card(page, talk).getByRole("heading", { name: "La introducción" })).toBeVisible();
   });
 
+  test("TALK-06 a talk read to the end is finished at once, even if the app is closed on the last screen", async ({ page, request }) => {
+    // Given a talk open at its last section
+    const talk = await sendTalk(request, { sections: [section(0, "La única parte")] });
+    await startReading(page, talk);
+    // When he touches Terminar
+    await button(page, "Terminar").click();
+    // Then the talk is finished, with the last screen still there
+    await expect(heading(page, "Terminaste la charla")).toBeVisible();
+    await expect.poll(async () => (await saved(request, talk)).status).toBe("done");
+    // And it is not in the list any more
+    await button(page, "Volver a Charlas").click();
+    await expect(button(page, "Ver terminadas y descartadas")).toBeVisible();
+    await expect(card(page, talk)).toHaveCount(0);
+  });
+
   test("TALK-07 the started talks come first, and there is no count of talks left", async ({ page, request }) => {
     // Given an older talk already started and a newer one
     const older = await sendTalk(request, { addedAt: "2026-12-10T10:00:00Z" });
