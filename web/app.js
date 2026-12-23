@@ -582,5 +582,11 @@ window.addEventListener("online", () => load());
 route();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("Service worker:", error));
+  // After a deploy, the first load has the new page with the old kept code. When the new version takes over, load again.
+  // Not on the first visit, when there was no old version.
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+  }
+  // Asked for at once: on its own, the browser takes a few seconds to look for a new version.
+  navigator.serviceWorker.register("/sw.js").then((registration) => registration.update()).catch((error) => console.warn("Service worker:", error));
 }

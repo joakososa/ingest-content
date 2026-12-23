@@ -52,5 +52,5 @@ The real Cloudflare login and the Windows Credential Manager cannot run in CI. O
 | The first run, without a kept permission | Opens the browser and sends after the login | OK, 2026-12-22: the 47 ready items were sent, none refused |
 | Nobody logs in | It stops after 5 minutes and nothing is lost | OK, 2026-12-22 |
 | A second run right after | Does not ask for the login and sends nothing | OK, 2026-12-22 |
-| A run more than 15 minutes later | Sends without asking for the login | Pending |
+| A run more than 15 minutes later | Sends without asking for the login | OK, 2026-12-23: about 12 hours later |
 | Revoke the permission in Cloudflare and run again | Asks for the login again | Pending |

@@ -352,6 +352,20 @@ test.describe("The app", () => {
     await expect(notice(page)).toBeHidden();
   });
 
+  test("PWA-09 a new version of the app replaces the one kept on the phone at once, on the same screen", async ({ page }) => {
+    // Given the app open on a screen, kept on the phone, and not reloaded by that first time
+    await page.goto("/#en-espera");
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await page.reload();
+    await page.evaluate(() => document.body.setAttribute("data-old", "yes"));
+    // When a new version takes over (for the browser, another address of the service worker is another version)
+    await page.evaluate(() => navigator.serviceWorker.register("/sw.js?another-version").then(() => {}));
+    // Then the page is loaded again, so that it never mixes the new page with the old code
+    await expect(page.locator("body[data-old]")).toHaveCount(0);
+    await expect(page).toHaveURL(/#en-espera$/);
+    await expect(page.locator("#tab-captures")).toHaveAttribute("aria-current", "page");
+  });
+
   test("PWA-11 marks made without connection are sent even if the app was closed", async ({ page, request, context }) => {
     // Given a mark made without connection
     const talk = await sendTalk(request);

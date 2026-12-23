@@ -66,5 +66,11 @@ CI: the tests open the address that Android opens, as the manifest says.
 
 ## Checked by hand
 
-On Joaquin's phone, in row 7e of `docs/PLAN.md`, because only Android has it: the app is in YouTube's share menu; what
-YouTube sends (is there a title?); sharing with the session expired. Result: pending.
+On Joaquin's phone and PC (row 7e of `docs/PLAN.md`), because only Android and the real login have it:
+
+| Step | Expected | Result |
+| --- | --- | --- |
+| Share a video from YouTube's app | The app is in Android's share menu, and the video appears in "En espera" | OK, 2026-12-23 |
+| What YouTube sends | The link, and the title if there is one | OK, 2026-12-23: the title is shown |
+| Run `/procesar` on the PC | It takes the video, and its sheet is in Charlas and no longer in "En espera" | OK, 2026-12-23 |
+| Share with the session expired | The video is kept and is sent after logging in | Pending |
