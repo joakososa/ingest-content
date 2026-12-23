@@ -1,7 +1,10 @@
 # Tests: Talks in the cloud app (`TALK`)
 
-Spec: `docs/specs/talks.md`. So far, the API's part: `test/talks.test.ts`, run in the Workers runtime against a real
-local D1. The screens are tested with the PWA (row 6e of `docs/PLAN.md`). All items are invented (`test/items.ts`).
+Spec: `docs/specs/talks.md`. The API's part is `test/talks.test.ts`, run in the Workers runtime against a real local D1;
+the screens are `e2e/pwa.spec.ts` (Playwright, how it runs is in `docs/tests/pwa.md`). All items are invented
+(`test/items.ts`, `e2e/items.ts`).
+
+## API
 
 | Requirement | Test | What it proves |
 | --- | --- | --- |
@@ -23,3 +26,17 @@ local D1. The screens are tested with the PWA (row 6e of `docs/PLAN.md`). All it
 | TALK-08 | `TALK-08 a new section read only in part is shown again` | Nothing is skipped |
 | TALK-08 | `TALK-08 the kept sections stay, with their second and title, and can still be watched or undone` | Even when no new section starts there |
 | TALK-08 | `TALK-08 a finished talk stays finished` | Processing again does not bring it back |
+
+## Screens
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| TALK-01 | `TALK-01 a talk shows what is needed to choose, and can be discarded and recovered` | The card has the video's data, the thesis and the titles of the sections; Descartar and Recuperar work |
+| TALK-02 | `TALK-02 one section per screen, with the video's data and the thesis always visible, and the quality at the end` | Each screen has only one section and its link to the second; the last one has the quality |
+| TALK-02 | `TALK-02 a long thesis does not push the section nor the buttons off a small screen` | With a very long header on a small phone there is still room to read and to go on |
+| TALK-03 | `TALK-03 it continues at the first section not read, also on another device` | Anterior only looks back; another browser opens at the next section |
+| TALK-04, TALK-05 | `TALK-04 TALK-05 a section is kept to watch later, watched and taken out of Para ver` | Ver después without leaving the talk, undo, the link to YouTube, watched and unmarked, Quitar |
+| TALK-06 | `TALK-06 a talk can be finished without reading the rest, and its kept sections stay` | It leaves the list, is among the finished ones and its section is still in Para ver |
+| TALK-06 | `TALK-06 a talk read to the end is finished at once, even if the app is closed on the last screen` | Terminar in the last section already takes it out of the list |
+| TALK-07 | `TALK-07 the started talks come first, and there is no count of talks left` | Order on the screen, and a tab without a number |
+| TALK-08 | `TALK-08 a section kept before the talk was split again shows as kept where it falls` | The mark of the old section shows in the new one that contains it, and can be undone there |

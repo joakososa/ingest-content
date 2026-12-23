@@ -7,15 +7,16 @@ every push against the test-only server `e2e/worker.ts`, which runs the real app
 | Requirement | Test | What it proves |
 | --- | --- | --- |
 | PWA-01: installable on Android | `PWA-01 has what Chrome needs to offer installing it` | The page and the manifest have the app's name, and the manifest has `standalone`, 192/512 and maskable icons that load, and the service worker registers |
-| PWA-02: last known notes at once, then refresh | `PWA-02 shows the last known notes at once, then refreshes` | With the server's list held back, a reload still shows the note saved on the device |
-| PWA-03: refresh when coming back to the front | `PWA-03 refreshes when the app comes back to the front` | A note created elsewhere appears when the app becomes visible again |
-| PWA-04: new note at once, pending until confirmed | `PWA-04 shows a new note at once, pending until the server confirms` | The note shows "Pendiente de envío" while the server is held back, and the mark goes away after |
-| PWA-05: offline notes kept and sent later | `PWA-05 keeps notes written offline and sends them when back online` | Offline: note pending and notice shown; reload offline still opens the app; back online it reaches the server |
-| PWA-06: 409 shows the current note | `PWA-06 refuses to overwrite a note changed elsewhere and shows the current one` | Two devices edit the same note: the second is told and sees the first one's text, nothing is overwritten |
-| PWA-07: delete needs two taps | `PWA-07 deleting needs two taps` | One tap only arms "¿Seguro?"; the second deletes |
-| PWA-08: expired session offers to log in again | `PWA-08 an expired session offers to log in again` | When API calls get the Access login redirect, the app shows "Tu sesión venció" and "Entrar de nuevo" |
-| PWA-09: service worker never stores `/api/*` | `PWA-09 the service worker never stores API responses` | After using the app, the caches hold shell files and no `/api/` response |
-| PWA-10: Spanish, 360 px, dark mode | `PWA-10 is in Spanish, fits 360 px and has a dark mode` | `lang="es"`, no horizontal scroll at 360 px, different background in dark mode |
+| PWA-01: like a native app | `PWA-01 the phone's back button goes from a talk to the list` | Going back inside a talk does not leave the app |
+| PWA-03: refresh when coming back | `PWA-03 coming back refreshes the list` | A talk that arrived meanwhile appears when the app becomes visible again (the return of the connection is in the PWA-11 tests) |
+| PWA-03: without moving him | `PWA-03 coming back does not move him from the section he is reading` | With another sheet and more progress from another device, he sees the section of the same second |
+| PWA-03: without moving him | `PWA-03 a refresh during a tap does not lose the tap` | A refresh that arrives with the finger down waits for it, so Siguiente still works |
+| PWA-08: expired session offers to log in again | `PWA-08 an expired session offers to log in again, and keeps what was marked` | When API calls get the Access login redirect, the app shows "Tu sesión venció" and "Entrar de nuevo", and the mark is sent after logging in |
+| PWA-09: what the phone keeps | `PWA-09 the phone keeps the app and the marks to be sent, never the cards or sheets` | After reading, everything the browser stores is searched: the app's files and the mark are there, no `/api/` response nor any text of the contents |
+| PWA-10: Spanish, 360 px, dark mode | `PWA-10 is in Spanish, fits 360 px in every screen and has a dark mode` | `lang="es"`, nothing wider than 360 px in the four screens even with a title without spaces, different background in dark mode |
+| PWA-11: losing the connection while reading | `PWA-11 without connection he goes on reading the open talk, and the marks are sent when it returns` | He reads on and keeps a section, the app says it is not saved yet, another talk asks for connection, and everything arrives when it returns |
+| PWA-11: also if the app was closed | `PWA-11 marks made without connection are sent even if the app was closed` | The mark survives closing the app and is sent when the connection returns |
+| PWA-11: nothing stuck | `PWA-11 a mark that the server refuses is not tried forever` | The app says it was not saved and forgets it |
 
 ## Still checked by hand, once, on the phone after the first deploy
 
