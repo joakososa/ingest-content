@@ -220,6 +220,78 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "500": { $ref: "#/components/responses/ServerError" }
 
+  /api/captures:
+    get:
+      operationId: listCaptures
+      summary: Shared videos that are waiting or failed, the last shared first (CAP-05)
+      responses:
+        "200":
+          description: None that is ready or was removed.
+          headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Capture" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/captures/{id}:
+    put:
+      operationId: shareVideo
+      summary: Share a video (CAP-01, CAP-03)
+      description: >-
+        Saves the video as waiting if the app does not have it, or if it was removed. If it is waiting, failed or
+        ready, nothing changes and the answer says which.
+      parameters:
+        - { $ref: "#/components/parameters/ItemId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [title], additionalProperties: false, properties: { title: { $ref: "#/components/schemas/CaptureTitle" } } }
+      responses:
+        "201":
+          description: "Saved as waiting."
+          headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Capture" }
+        "200":
+          description: "The app already had it: waiting, failed or ready."
+          headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Capture" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/captures/{id}/status:
+    put:
+      operationId: setCaptureStatus
+      summary: Remove a shared video from the list, or send a failed one to be processed again (CAP-05)
+      description: "`waiting` on a removed video also brings it back. On a video that is already ready it changes nothing that can be seen."
+      parameters:
+        - { $ref: "#/components/parameters/ItemId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status], additionalProperties: false, properties: { status: { enum: [waiting, removed] } } }
+      responses:
+        "200":
+          description: The shared video as it is now.
+          headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Capture" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
   /api/sync/items:
     get:
       operationId: listSyncedItems
@@ -268,6 +340,46 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/sync/captures:
+    get:
+      operationId: listWaitingCaptures
+      summary: Shared videos that the engine has to process, the first shared first (CAP-06)
+      responses:
+        "200":
+          description: Only the waiting ones.
+          headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Capture" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/sync/captures/{id}/failure:
+    put:
+      operationId: failCapture
+      summary: The engine could not process a shared video (CAP-06)
+      description: Only a waiting video becomes failed. A removed one stays removed, and a ready one stays ready.
+      parameters:
+        - { $ref: "#/components/parameters/ItemId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], additionalProperties: false, properties: { reason: { type: string, pattern: "\\S", maxLength: 500 } } }
+      responses:
+        "200":
+          description: The shared video as it is now.
+          headers: { Cache-Control: { $ref: "#/components/headers/NoStore" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Capture" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "500": { $ref: "#/components/responses/ServerError" }
 
   /api/{unknown}:
@@ -413,6 +525,37 @@ components:
       properties:
         video: { $ref: "#/components/schemas/Video" }
         sections: { type: array, minItems: 1, items: { $ref: "#/components/schemas/KeptSection" } }
+
+    CaptureTitle:
+      description: The title that YouTube sent when sharing, or null.
+      type: [string, "null"]
+      pattern: "\\S"
+      maxLength: 300
+    Capture:
+      type: object
+      required: [id, title, sharedAt, status, reason, item]
+      additionalProperties: false
+      properties:
+        id: { type: string, pattern: "^[A-Za-z0-9_-]{11}$" }
+        title: { $ref: "#/components/schemas/CaptureTitle", description: "Once it is ready, the title of the video." }
+        sharedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Null for a video that got in by another way (e.g. a playlist).
+        status:
+          enum: [waiting, failed, removed, ready]
+          description: "`ready`: its card or sheet is in the app, whatever happened before."
+        reason: { type: [string, "null"], description: Only of a failed one }
+        item:
+          description: Only of a ready one, to open it or recover it (CAP-03).
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [kind, status]
+              additionalProperties: false
+              properties:
+                kind: { enum: [news, talk] }
+                status: { $ref: "#/components/schemas/Status" }
 
     SyncedItem:
       type: object

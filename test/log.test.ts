@@ -3,7 +3,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { call } from "./helpers";
-import { auditRows, getTalk, givenANewsCard, givenATalk, keep, readUntil, send, setNews, setTalk, talk, talkResult, videoId } from "./items";
+import { auditRows, failCapture, getTalk, givenANewsCard, givenASharedVideo, givenATalk, keep, readUntil, send, setCapture, setNews, setTalk, share, talk, talkResult, videoId } from "./items";
 
 const parse = (json: string | null) => (json === null ? null : JSON.parse(json));
 
@@ -47,6 +47,27 @@ describe("LOG-01 every change leaves a record", () => {
     expect([parse(rows[0]!.before_json).read_until, parse(rows[0]!.after_json).read_until]).toEqual([0, 100]);
     expect([parse(rows[4]!.before_json).status, parse(rows[4]!.after_json).status]).toEqual(["open", "done"]);
     expect(rows[0]!.changed_at).toBe(parse(rows[0]!.after_json).updated_at);
+  });
+
+  it("LOG-01 what happens to a shared video", async () => {
+    // Given a video shared by Joaquin
+    const id = await givenASharedVideo();
+    // When the engine cannot process it, he sends it again, removes it and shares it once more
+    await failCapture(id, "Es privado.");
+    await setCapture(id, "waiting");
+    await setCapture(id, "removed");
+    await share(id);
+    // Then each change has its record, by who made it, and the last one is the row as it was saved
+    const rows = await auditRows(id);
+    expect(rows.map((r) => [r.actor, r.operation, r.entity, parse(r.after_json).status])).toEqual([
+      ["pwa", "create", "captures", "waiting"],
+      ["script", "update", "captures", "failed"],
+      ["pwa", "update", "captures", "waiting"],
+      ["pwa", "delete", "captures", "removed"],
+      ["pwa", "update", "captures", "waiting"],
+    ]);
+    expect(parse(rows[2]!.before_json).reason).toBe("Es privado.");
+    expect(parse(rows[4]!.after_json)).toEqual(await env.DB.prepare("SELECT * FROM captures WHERE id = ?").bind(id).first());
   });
 
   it("LOG-01 the record's 'after' is the row as it was saved", async () => {
@@ -108,6 +129,34 @@ describe("LOG-02 no change, no record", () => {
     await setNews(card, "done");
     // Then there are no new records
     expect([(await auditRows(id)).length, (await auditRows(card)).length]).toEqual(before);
+  });
+
+  it("LOG-02 sharing, removing or failing again leaves no record", async () => {
+    // Given a removed video, a failed one and one already in the app
+    const [removed, failed, ready] = [await givenASharedVideo(), await givenASharedVideo(), await givenATalk()];
+    await setCapture(removed, "removed");
+    await failCapture(failed);
+    const count = async () => Promise.all([removed, failed, ready].map(async (id) => (await auditRows(id)).length));
+    const before = await count();
+    // When the same is asked again, or something that is refused
+    await setCapture(removed, "removed");
+    await failCapture(removed);
+    await share(failed);
+    await failCapture(failed, "Otra razón.");
+    await share(ready);
+    await setCapture(failed, "otro");
+    // Then there are no new records
+    expect(await count()).toEqual(before);
+  });
+
+  it("LOG-02 the same video shared twice at once leaves one record", async () => {
+    // Given a video that the app does not have
+    const id = videoId();
+    // When it arrives twice at once
+    const answers = await Promise.all([share(id), share(id)]);
+    // Then it is saved once
+    expect(answers.map((a) => a.status).sort()).toEqual([200, 201]);
+    expect(await auditRows(id)).toHaveLength(1);
   });
 
   it("LOG-02 two identical requests at the same time leave one record", async () => {
