@@ -65,5 +65,12 @@ There is no MCP connector (ADR-0022).
 [`contracts/database.odcs.yaml`](contracts/database.odcs.yaml) (D1), each checked by a contract test
 (`test/contract-*.test.ts`).
 
-## Later
-Capture: sharing a video from YouTube on Android to the app (`CAP`).
+## Next: cloud app, second delivery (capture)
+
+Being built (ADR-0023, How a shared video gets in). Sharing only saves the video; the engine asks for it later.
+
+```
+phone: YouTube ──Share──▶ PWA (queue on the device) ──▶ /api/captures ──▶ D1 `captures`
+PC:    /procesar ──asks──▶ /api/sync/captures ──▶ downloads and processes ──▶ /api/sync/items (ready)
+                                                                         └──▶ /api/sync/captures/{id}/failure
+```

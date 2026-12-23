@@ -31,8 +31,12 @@ are processed and that the summaries are useful before building the cloud app.
 | 6f | Engine: script that sends the results (`engine/send.py`, `SYNC`) | Done (2026-12-22, #25) |  |
 | 6g | Cloudflare setup: database, Worker, address, Access application with Managed OAuth, secrets | In progress: database and Access first | Connecting the deploy waits for 6e2 merged (so the notes table is never created); steps only Joaquin can do |
 | 6h | First upload from Joaquin's PC: check the real login (docs/tests/sync.md), then add the sending step at the end of `/procesar` (SYNC-01) | Not started | 6f, 6g; Joaquin's PC |
-| 7 | Second delivery (capture): share a video from YouTube on Android (`CAP`), specs first | In progress: specs | Its code: 6e2 (same API files and contracts) |
+| 7a | Second delivery (capture): spec `CAP` and ADR-0023 (how a shared video gets in) | Done (2026-12-22, #28) |  |
+| 7b | API and database: shared videos that wait, fail, or are removed (`CAP`, `LOG`) | In review | 6e2 (same API files and contracts) |
+| 7c | Engine: `/procesar` takes the videos waiting in the app and reports the ones that fail (CAP-06) | Not started | 7b (its contract) |
+| 7d | PWA: Android's share menu, queue on the device, list of waiting and failed videos (CAP-01 to CAP-05) | Not started | 7b (its contract) |
+| 7e | Try it with Joaquin's phone and PC: what YouTube sends when sharing, sharing with the session expired | Not started | 7c, 7d, 6h; his phone and PC |
 
-**Parallel work:** 6e2, the first steps of 6g and the specs of 7 run at the same time. 6e2 touches the API and its
-contracts, so the code of 7 waits for it. 6g and 6h need Joaquin and his PC: nothing
-else runs scripts there at the same time.
+**Parallel work:** 6e2 goes first, because 7b uses the same API files and contracts; the first steps of 6g go beside
+them. After 7b, 7c (Python) and 7d (the page) can run at the same time: they share only the contract of the API. 6g, 6h
+and 7e need Joaquin and his PC: nothing else runs scripts there at the same time.

@@ -1,6 +1,6 @@
 # ADR-0023: How a shared video gets in
 
-- Status: Proposed
+- Status: Accepted (2026-12-22)
 - Date: 2026-12-22
 
 ## Context

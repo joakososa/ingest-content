@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { JWTVerifyGetKey } from "jose";
 import { requireAccess, type AccessBindings, type AccessIdentity } from "./core/access";
+import { failCapture, listCaptures, listWaiting, setCaptureStatus, shareVideo } from "./captures";
 import {
   getTalk,
   listKept,
@@ -117,6 +118,30 @@ export function createApp(deps: AppDeps) {
   });
 
   app.get("/api/kept", async (c) => c.json(await listKept(c.env.DB)));
+
+  // ---------- videos shared from the phone (docs/specs/capture.md, ADR-0023) ----------
+
+  app.get("/api/captures", async (c) => c.json(await listCaptures(c.env.DB)));
+
+  app.put("/api/captures/:id", async (c) => {
+    const body = await readFields(c.req.raw, "title");
+    if (!body) return c.json({ error: "title is missing, or there are other fields" }, 400);
+    return reply(c, await shareVideo(c.env.DB, c.req.param("id"), body.title));
+  });
+
+  app.put("/api/captures/:id/status", async (c) => {
+    const status = (await readFields(c.req.raw, "status"))?.status;
+    if (status !== "waiting" && status !== "removed") return c.json({ error: "status must be waiting or removed" }, 400);
+    return reply(c, await setCaptureStatus(c.env.DB, c.req.param("id"), status));
+  });
+
+  app.get("/api/sync/captures", async (c) => c.json(await listWaiting(c.env.DB)));
+
+  app.put("/api/sync/captures/:id/failure", async (c) => {
+    const body = await readFields(c.req.raw, "reason");
+    if (!body) return c.json({ error: "reason is missing, or there are other fields" }, 400);
+    return reply(c, await failCapture(c.env.DB, c.req.param("id"), body.reason));
+  });
 
   // ---------- results sent by the engine (docs/specs/sync.md, ADR-0020) ----------
 
