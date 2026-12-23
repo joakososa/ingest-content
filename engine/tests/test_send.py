@@ -291,3 +291,14 @@ def test_SYNC_01_if_the_app_does_not_answer_the_command_says_so_without_failing_
     out = capsys.readouterr().out
     assert code == 1
     assert "no se enviaron" in out and "próxima" in out
+
+
+def test_SYNC_01_procesar_ends_by_sending_the_results():
+    # Given the /procesar command
+    text = (Path(__file__).resolve().parents[2] / ".claude" / "commands" / "procesar.md").read_text(encoding="utf-8")
+    # When its steps are read
+    # Then the results are sent after keeping them and before the report, which says how it went
+    sending = text.index("uv run engine/send.py")
+    assert text.index("uv run engine/save_result.py") < sending < text.index("uv run engine/report.py")
+    # And also when there is nothing to process: an earlier run may have left results without sending
+    assert "If the list is empty, say so and go to step 6" in text

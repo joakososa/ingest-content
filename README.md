@@ -20,7 +20,7 @@ Cloudflare Access, and an installable PWA. How it all fits: [docs/architecture.m
 | `src/result.ts` | What a read or a write can answer |
 | `src/app.ts` | Hono app: `/api/*` routes, `no-store`, Access middleware, static fallback |
 | `src/index.ts` | Worker entry |
-| `web/` | PWA: `index.html`, `app.js`, `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/` |
+| `web/` | PWA: `index.html`, `app.js`, `api.js`, `share.js`, `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/` |
 | `migrations/` | D1 migrations (applied on every deploy) |
 | `test/` | Vitest tests that run inside the Workers runtime with a real local D1 |
 
@@ -44,7 +44,7 @@ uv run engine/pending.py [<video_id> …]                 # items to process (wh
 # then, in Claude Code from the repo root: /procesar  (or /procesar <video_id> … to process those again)
 uv run engine/save_result.py <video_id> <result file>   # keep a card or sheet if it passes validation
 uv run engine/report.py <video_id> …                    # final report of a processing run
-uv run engine/send.py                                   # send the ready results to the app (asks for the login about once a month)
+uv run engine/send.py                                   # send the ready results to the app (/procesar does it; asks for the login about once a month)
 uv run viewer/serve.py                                  # local viewer at http://127.0.0.1:8765 (--port to change it)
 ```
 

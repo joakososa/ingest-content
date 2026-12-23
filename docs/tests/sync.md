@@ -27,6 +27,7 @@ ones would. All names start with `test_`.
 | SYNC-01 | `SYNC_01_sends_an_item_processed_again` | Only what changed is sent |
 | SYNC-01 | `SYNC_01_one_item_that_cannot_be_sent_does_not_stop_the_rest[…]` (refused, app error) | The report names it and says why |
 | SYNC-01 | `SYNC_01_if_the_app_does_not_answer_the_command_says_so_without_failing_badly` | A plain message; the results wait for the next run |
+| SYNC-01 | `SYNC_01_procesar_ends_by_sending_the_results` | No manual step, also when an earlier run left something unsent |
 | SYNC-02 | `SYNC_02_seen_marks_of_the_local_viewer_are_sent` | Each item says whether it was seen |
 | SYNC-02 | `SYNC_02_nothing_is_sent_if_the_seen_marks_cannot_be_read` | No item enters the app with a wrong mark |
 | SYNC-02 | `SYNC_02_neither_the_transcript_nor_other_data_of_the_video_is_sent` | Transcript, description, chapters and channel link never leave the PC |
@@ -43,6 +44,13 @@ ones would. All names start with `test_`.
 
 ## Checked by hand
 
-The real Cloudflare login and the Windows Credential Manager cannot run in CI. In row 6h of `docs/PLAN.md`, on
-Joaquin's PC: the first run opens the browser and sends; a run more than 15 minutes later sends without asking; revoking
-the permission in Cloudflare makes the next run ask again. Result: pending.
+The real Cloudflare login and the Windows Credential Manager cannot run in CI. On Joaquin's PC
+(row 6h of `docs/PLAN.md`):
+
+| Step | Expected | Result |
+| --- | --- | --- |
+| The first run, without a kept permission | Opens the browser and sends after the login | OK, 2026-12-22: the 47 ready items were sent, none refused |
+| Nobody logs in | It stops after 5 minutes and nothing is lost | OK, 2026-12-22 |
+| A second run right after | Does not ask for the login and sends nothing | OK, 2026-12-22 |
+| A run more than 15 minutes later | Sends without asking for the login | Pending |
+| Revoke the permission in Cloudflare and run again | Asks for the login again | Pending |
