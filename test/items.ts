@@ -83,6 +83,17 @@ export const setNews = (id: string, status: string) => call("PUT", `/api/news/${
 export const keep = (id: string, t: number, kept = true, watched = false) =>
   call("PUT", `/api/talks/${id}/kept/${t}`, { body: { kept, watched } });
 
+export const share = (id: string, title: string | null = null) => call("PUT", `/api/captures/${id}`, { body: { title } });
+export const setCapture = (id: string, status: string) => call("PUT", `/api/captures/${id}/status`, { body: { status } });
+export const failCapture = (id: string, reason = "El video no tiene subtítulos.") =>
+  call("PUT", `/api/sync/captures/${id}/failure`, { body: { reason } });
+
+export async function givenASharedVideo(title: string | null = null): Promise<string> {
+  const id = videoId();
+  expect((await share(id, title)).status).toBe(201);
+  return id;
+}
+
 type Listed = { video: { id: string } };
 
 /** The ids of a list, only the given ones: other tests share the database. */

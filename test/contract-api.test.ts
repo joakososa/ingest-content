@@ -8,7 +8,7 @@ import openapiText from "../docs/contracts/openapi.yaml?raw";
 import { call, token, type CallOptions } from "./helpers";
 import { deref, schemaErrors } from "./contract";
 import { SYNC_ITEM_SCHEMA } from "../src/sync-schema";
-import { givenANewsCard, givenATalk, keep, news, talk, videoId } from "./items";
+import { givenANewsCard, givenASharedVideo, givenATalk, keep, news, talk, videoId } from "./items";
 
 type Operation = { responses: Record<string, Response> };
 type Response = {
@@ -130,6 +130,29 @@ describe("API contract (docs/contracts/openapi.yaml)", () => {
     expect((await when("GET", "/api/sync/items")).status).toBe(200);
     await expectGated("PUT", path);
     await expectGated("GET", "/api/sync/items");
+  });
+
+  it("shared videos: every answer matches the contract", async () => {
+    // Given a video not shared yet, a waiting one and one that is ready
+    const [id, waiting, ready] = [videoId(), await givenASharedVideo("Un título"), await givenATalk()];
+    const failure = `/api/sync/captures/${waiting}/failure`;
+    const status = `/api/captures/${waiting}/status`;
+    // When each operation is called, well and badly
+    // Then each answer is documented and matches its schema
+    expect((await when("PUT", `/api/captures/${id}`, { body: { title: null } })).status).toBe(201);
+    expect((await when("PUT", `/api/captures/${id}`, { body: { title: null } })).status).toBe(200);
+    expect((await when("PUT", `/api/captures/${ready}`, { body: { title: null } })).status).toBe(200);
+    expect((await when("PUT", `/api/captures/${id}`, { body: {} })).status).toBe(400);
+    expect((await when("GET", "/api/sync/captures")).status).toBe(200);
+    expect((await when("PUT", failure, { body: { reason: "Es privado." } })).status).toBe(200);
+    expect((await when("PUT", failure, { body: {} })).status).toBe(400);
+    expect((await when("PUT", `/api/sync/captures/${videoId()}/failure`, { body: { reason: "x" } })).status).toBe(404);
+    expect((await when("GET", "/api/captures")).status).toBe(200);
+    expect((await when("PUT", status, { body: { status: "removed" } })).status).toBe(200);
+    expect((await when("PUT", status, { body: {} })).status).toBe(400);
+    expect((await when("PUT", `/api/captures/${videoId()}/status`, { body: { status: "removed" } })).status).toBe(404);
+    for (const path of ["/api/captures", "/api/sync/captures"]) await expectGated("GET", path);
+    for (const path of [`/api/captures/${id}`, status, failure]) await expectGated("PUT", path);
   });
 
   it("the Worker checks what it receives with the contract's SyncItem schema", () => {

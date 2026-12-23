@@ -2,10 +2,10 @@
 // (docs/specs/news.md, docs/specs/talks.md, ADR-0021). The only code that changes `reading` and `kept_sections`
 // after an item is created.
 
-import { auditIfChanged, type AuditEntry } from "./core/audit";
 import { invalid, notFound, type Result } from "./result";
 import type { NewsResult, TalkResult, Video } from "./sync-schema";
 import type { ItemRow } from "./sync";
+import { save, untilDone } from "./write";
 
 export type Status = "open" | "done" | "discarded";
 export const NEWS_STATUSES: readonly Status[] = ["open", "done"];
@@ -122,22 +122,6 @@ export async function listKept(db: D1Database) {
 }
 
 // ---------- writing ----------
-// Each write says the final value (ADR-0021) and only applies over the row that was read, so its record has the real
-// "before" (LOG-01). If another request got in between, it reads again.
-
-const ATTEMPTS = 5;
-
-/** Runs `attempt` until it answers true: nothing to change, or changed. */
-async function untilDone(attempt: () => Promise<boolean>): Promise<void> {
-  for (let i = 0; i < ATTEMPTS; i++) if (await attempt()) return;
-  throw new Error("Too many changes at the same time");
-}
-
-/** Saves a change and its record together; false if the statement changed nothing. */
-async function save(db: D1Database, statement: D1PreparedStatement, entry: Omit<AuditEntry, "actor">): Promise<boolean> {
-  const [write] = await db.batch([statement, auditIfChanged(db, { ...entry, actor: "pwa" })]);
-  return write?.meta.changes === 1;
-}
 
 async function updateReading(db: D1Database, id: string, change: (row: ReadingRow) => Partial<ReadingRow>, now: Date) {
   await untilDone(async () => {
@@ -150,7 +134,7 @@ async function updateReading(db: D1Database, id: string, change: (row: ReadingRo
       db
         .prepare("UPDATE reading SET status = ?, read_until = ?, updated_at = ? WHERE item_id = ? AND status = ? AND read_until = ?")
         .bind(after.status, after.read_until, after.updated_at, id, before.status, before.read_until),
-      { changedAt: after.updated_at, operation: "update", entity: "reading", entityId: id, before, after },
+      { changedAt: after.updated_at, actor: "pwa", operation: "update", entity: "reading", entityId: id, before, after },
     );
   });
 }
@@ -201,7 +185,7 @@ export async function setKept(
     }
     if (kept === isKept && (!kept || watched === (before?.watched_at != null))) return true;
 
-    const entry = { changedAt: ts, entity: "kept_sections", entityId: `${id}:${t}`, before };
+    const entry = { changedAt: ts, actor: "pwa", entity: "kept_sections", entityId: `${id}:${t}`, before } as const;
     if (!kept) {
       return save(
         db,

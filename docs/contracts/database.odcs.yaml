@@ -6,15 +6,16 @@ apiVersion: v3.2.0
 kind: DataContract
 id: ingest-content-d1
 name: ingest-content
-version: 1.0.0
+version: 1.1.0
 status: active
 description:
   purpose: >-
     The news cards and talk sheets that Joaquin reads, what he did with them (read, finished, discarded, kept to
-    watch), and the audit log.
+    watch), the videos he shared from the phone, and the audit log.
   usage: >-
     Written and read only by the Worker. `items` is written by the engine's sending script (ADR-0020); `reading` and
-    `kept_sections` by the app (ADR-0021, Reading state apart from the content). Names in English (ADR-0010).
+    `kept_sections` by the app (ADR-0021, Reading state apart from the content); `captures` by both (ADR-0023, How a
+    shared video gets in). Names in English (ADR-0010).
     Migrations are append-only once deployed and run on every deploy (ADR-0008).
   limitations: >-
     Real captured content: it never enters the repository. No transcripts (SYNC-02). No hard deletes (ADR-0006).
@@ -183,6 +184,54 @@ schema:
         logicalType: string
         required: false
         description: When the mark was undone, ISO 8601 UTC; NULL = kept.
+  - name: captures
+    physicalName: captures
+    physicalType: table
+    logicalType: object
+    description: >-
+      One row per video shared from the phone. A video is ready when it has a row in `items`: that is not stored here,
+      and then this row no longer counts.
+    customProperties:
+      - property: indexes
+        value:
+          - name: captures_status
+            columns: [status]
+        description: Index for the lists.
+    properties:
+      - name: id
+        physicalType: TEXT
+        logicalType: string
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        description: YouTube video id (11 characters), so sharing is idempotent. It may not be in `items`.
+      - name: title
+        physicalType: TEXT
+        logicalType: string
+        description: Title that YouTube sent when sharing; NULL if none came.
+      - name: shared_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: ISO 8601 UTC. The last time it was shared as new (first time, or after removing it).
+      - name: status
+        physicalType: TEXT
+        logicalType: string
+        enum:
+          - { value: waiting, description: The engine has to process it }
+          - { value: failed, description: The engine could not process it }
+          - { value: removed, description: Joaquin removed it from the list (soft delete) }
+        required: true
+        description: Enforced by a CHECK constraint.
+      - name: reason
+        physicalType: TEXT
+        logicalType: string
+        description: Why it failed, in plain words. Present only in a failed one, enforced by a CHECK constraint.
+      - name: updated_at
+        physicalType: TEXT
+        logicalType: string
+        required: true
+        description: ISO 8601 UTC, refreshed on every change.
   - name: audit_log
     physicalName: audit_log
     physicalType: table

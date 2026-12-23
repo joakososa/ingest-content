@@ -109,6 +109,7 @@ describe("Database contract (docs/contracts/database.odcs.yaml)", () => {
   for (const [table, column, insert] of [
     ["items", "kind", "INSERT INTO items VALUES ('ctr-' || ?1, ?1, 'u', 't', 'c', 'd', 1, 'a', '{}', 'w', 'c', 'u')"],
     ["reading", "status", "INSERT INTO reading VALUES ('ctr-' || ?1, ?1, 0, 'u')"],
+    ["captures", "status", "INSERT INTO captures VALUES ('ctr-' || ?1, NULL, 's', ?1, CASE WHEN ?1 = 'failed' THEN 'r' END, 'u')"],
   ] as const) {
     it(`${table}.${column} accepts only the contract's values`, async () => {
       // Given the allowed values of the contract
@@ -122,7 +123,17 @@ describe("Database contract (docs/contracts/database.odcs.yaml)", () => {
       // Then the allowed ones are stored and the other one is refused
       for (const { value } of property.enum!) await expect(write(value)).resolves.toBeTruthy();
       await expect(write("otro")).rejects.toThrow();
-      await env.DB.batch(["reading WHERE item_id", "items WHERE id"].map((t) => env.DB.prepare(`DELETE FROM ${t} LIKE 'ctr-%'`)));
+      await env.DB.batch(["reading WHERE item_id", "items WHERE id", "captures WHERE id"].map((t) => env.DB.prepare(`DELETE FROM ${t} LIKE 'ctr-%'`)));
     });
   }
+
+  it("captures.reason is there only in a failed video", async () => {
+    // Given the rule of the contract
+    const insert = (status: string, reason: string | null) =>
+      env.DB.prepare("INSERT INTO captures VALUES ('ctr-reason', NULL, 's', ?, ?, 'u')").bind(status, reason).run();
+    // When a row breaks it
+    // Then it is refused
+    await expect(insert("failed", null)).rejects.toThrow();
+    await expect(insert("waiting", "x")).rejects.toThrow();
+  });
 });
