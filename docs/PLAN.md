@@ -33,7 +33,7 @@ are processed and that the summaries are useful before building the cloud app.
 | 6h | First upload from Joaquin's PC: check the real login (docs/tests/sync.md), then add the sending step at the end of `/procesar` (SYNC-01) | Not started | 6f, 6g; Joaquin's PC |
 | 7a | Second delivery (capture): spec `CAP` and ADR-0023 (how a shared video gets in) | Done (2026-12-22, #28) |  |
 | 7b | API and database: shared videos that wait, fail, or are removed (`CAP`, `LOG`) | In review | 6e2 (same API files and contracts) |
-| 7c | Engine: `/procesar` takes the videos waiting in the app and reports the ones that fail (CAP-06) | Not started | 7b (its contract) |
+| 7c | Engine: `/procesar` takes the videos waiting in the app and reports the ones that fail (CAP-06) | In review | 7b (its contract) |
 | 7d | PWA: Android's share menu, queue on the device, list of waiting and failed videos (CAP-01 to CAP-05) | Not started | 7b (its contract) |
 | 7e | Try it with Joaquin's phone and PC: what YouTube sends when sharing, sharing with the session expired | Not started | 7c, 7d, 6h; his phone and PC |
 

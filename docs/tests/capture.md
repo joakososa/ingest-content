@@ -1,7 +1,9 @@
 # Tests: Sharing a video to the app (`CAP`)
 
-Spec: `docs/specs/capture.md`. So far, the API's part: `test/capture.test.ts`, run in the Workers runtime against a real
-local D1. The engine's part and the phone's come with rows 7c and 7d of `docs/PLAN.md`. All videos are invented.
+Spec: `docs/specs/capture.md`. The API's part is `test/capture.test.ts`, run in the Workers runtime against a real local D1;
+the engine's is in `engine/tests/`. The phone's comes with row 7d of `docs/PLAN.md`. All videos are invented.
+
+## API
 
 | Requirement | Test | What it proves |
 | --- | --- | --- |
@@ -20,3 +22,22 @@ local D1. The engine's part and the phone's come with rows 7c and 7d of `docs/PL
 | CAP-06 | `CAP-06 a waiting video whose … arrives is ready and leaves both lists` (talk, news) | No second state to keep in step |
 | CAP-06 | `CAP-06 a failure does not bring back a removed video nor undo a ready one` | What Joaquin did meanwhile wins |
 | CAP-06 | `CAP-06 refuses a failure without a reason and one of a video that was not shared` | Every failed video has its reason |
+
+## Engine
+
+File: `engine/tests/test_load_shared.py` (and `test_store.py` where it says so), against a fake app, a fake Cloudflare
+Access and a fake YouTube. All names start with `test_CAP_06_`.
+
+| Requirement | Test | What it proves |
+| --- | --- | --- |
+| CAP-06 | `the_waiting_videos_become_pending_items` | They are ready for `/procesar`, with a wait between downloads; the item matches the local store's contract |
+| CAP-06 | `a_video_that_fails_is_told_to_the_app_and_the_rest_go_on` | Same reason on the PC and in the app |
+| CAP-06 | `a_video_already_on_the_pc_is_not_downloaded_again[…]` (pending, ready) | YouTube is asked nothing |
+| CAP-06 | `a_video_that_had_failed_is_tried_again` | Sending a failed one again works |
+| CAP-06 | `a_failure_the_app_did_not_hear_is_tried_again_the_next_time[…]` (app error, connection lost) | Nothing stays waiting forever by a lost message |
+| CAP-06 | `a_video_that_the_disk_refuses_stays_waiting` | A problem of the PC is not told as the video's |
+| CAP-06 | `an_id_that_is_not_a_videos_is_ignored` | Nothing is written outside `data/items/` |
+| CAP-06 | `the_command_says_what_it_took_and_what_failed`, `with_nothing_waiting_the_command_says_so` | What Joaquin reads |
+| CAP-06 | `without_the_app_the_command_says_that_it_goes_on_with_what_is_on_the_pc[…]` (no connection, no login) | `/procesar` still works without the app |
+| CAP-06 | `procesar_starts_by_taking_the_shared_videos` | No manual step |
+| CAP-06 | `a_failed_item_is_replaced_by_its_new_attempt`, `a_failed_item_stays_if_its_new_attempt_cannot_be_saved`, `an_item_that_did_not_fail_is_never_replaced[…]` (`test_store.py`) | Only a failed item is replaced, and it is never lost halfway |

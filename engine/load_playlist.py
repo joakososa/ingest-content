@@ -77,13 +77,13 @@ def load_playlist(url: str, n: int, data_dir: Path, youtube: YouTube, *,
         try:
             meta, transcript = download(youtube, video_id, added_at)
         except VideoFailed as failure:
-            files = {store.METADATA_FILE: _json(failure.metadata)} if failure.metadata else {}
+            files = {store.METADATA_FILE: metadata_text(failure.metadata)} if failure.metadata else {}
             if _save(report, data_dir, video_id, status=store.FAILED, added_at=added_at, reason=failure.reason,
                      files=files):
                 report.failed.append((video_id, failure.reason))
             continue
         if _save(report, data_dir, video_id, status=store.PENDING, added_at=added_at,
-                 files={store.METADATA_FILE: _json(meta), store.TRANSCRIPT_FILE: transcript}):
+                 files={store.METADATA_FILE: metadata_text(meta), store.TRANSCRIPT_FILE: transcript}):
             report.added.append(video_id)
     report.remaining = max(len(not_added) - n, 0) + report.not_saved
     return report
@@ -151,7 +151,7 @@ def download(youtube: YouTube, video_id: str, fetched_at: str) -> tuple[dict, st
     return meta, transcript
 
 
-def _json(value: dict) -> str:
+def metadata_text(value: dict) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
 
 
