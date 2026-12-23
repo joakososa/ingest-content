@@ -587,5 +587,6 @@ if ("serviceWorker" in navigator) {
   if (navigator.serviceWorker.controller) {
     navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
   }
-  navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("Service worker:", error));
+  // Asked for at once: on its own, the browser takes a few seconds to look for a new version.
+  navigator.serviceWorker.register("/sw.js").then((registration) => registration.update()).catch((error) => console.warn("Service worker:", error));
 }
