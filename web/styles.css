@@ -121,8 +121,9 @@ ul.closed > li { display: flex; align-items: center; gap: 12px; padding: 10px 0;
 .progress .kept { background: var(--keep); }
 .video { flex: none; max-height: 40dvh; overflow-y: auto; padding: 10px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .video h1 { font-size: 17px; }
-.video .meta { margin-bottom: 6px; }
-.video p:last-child { margin: 0; font-size: 15px; line-height: 1.45; }
+.video .meta { margin: 0; }
+/* Little margin: a section of the longest paragraph fits on a phone without scrolling. */
+.reading { padding-top: 4px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 .reading > .time { display: inline-grid; align-items: center; min-height: 44px; padding-right: 16px; }
 .reading h2 { font-size: 24px; line-height: 1.2; margin: 4px 0 14px; }
 .reading h2:focus { outline: none; }
