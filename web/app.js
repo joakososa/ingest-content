@@ -477,7 +477,7 @@ function talkScreen() {
   const position = current ? `Parte ${index + 1} de ${sections.length}` : "Terminaste todas las partes";
   const top = [
     el("div", { class: "progress", role: "img", "aria-label": position }, sections.map(segment)),
-    el("header", { class: "video" }, el("h1", {}, talk.video.title), talkMeta(talk), el("p", {}, talk.thesis)),
+    el("header", { class: "video" }, el("h1", {}, talk.video.title), talkMeta(talk)),
   ];
   const previous = index > 0 ? button("Anterior", "previous", () => go(sections[index - 1].t)) : null;
 

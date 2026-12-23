@@ -45,7 +45,7 @@ test.describe("Charlas", () => {
     await expect.poll(async () => (await saved(request, talk)).status).toBe("open");
   });
 
-  test("TALK-02 one section per screen, with the video's data and the thesis always visible, and the quality at the end", async ({ page, request }) => {
+  test("TALK-02 one section per screen, with the video's data always visible and not the thesis, and the quality at the end", async ({ page, request }) => {
     // Given a talk
     const talk = await sendTalk(request);
     // When it is read
@@ -58,7 +58,7 @@ test.describe("Charlas", () => {
       await expect(page.getByText("Un párrafo inventado")).toHaveCount(1);
       await expect(page.locator(".video")).toBeInViewport();
       await expect(page.locator(".video")).toContainText(talk.title);
-      await expect(page.locator(".video")).toContainText("La tesis inventada");
+      await expect(page.getByText("La tesis inventada")).toHaveCount(0);
       await button(page, title === "El cierre" ? "Terminar" : "Siguiente").click();
     }
     // And after the last one comes the quality
@@ -68,7 +68,7 @@ test.describe("Charlas", () => {
     await expect(page.locator(".video")).toContainText(talk.title);
   });
 
-  test("TALK-02 a long thesis does not push the section nor the buttons off a small screen", async ({ page, request }) => {
+  test("TALK-02 a long title does not push the section nor the buttons off a small screen", async ({ page, request }) => {
     // Given a small phone and a talk with a very long title
     await page.setViewportSize({ width: 360, height: 560 });
     const id = (await sendTalk(request)).id;

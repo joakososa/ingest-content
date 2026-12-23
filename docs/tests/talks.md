@@ -32,8 +32,8 @@ the screens are `e2e/pwa.spec.ts` (Playwright, how it runs is in `docs/tests/pwa
 | Requirement | Test | What it proves |
 | --- | --- | --- |
 | TALK-01 | `TALK-01 a talk shows what is needed to choose, and can be discarded and recovered` | The card has the video's data, the thesis and the titles of the sections; Descartar and Recuperar work |
-| TALK-02 | `TALK-02 one section per screen, with the video's data and the thesis always visible, and the quality at the end` | Each screen has only one section and its link to the second; the last one has the quality |
-| TALK-02 | `TALK-02 a long thesis does not push the section nor the buttons off a small screen` | With a very long header on a small phone there is still room to read and to go on |
+| TALK-02 | `TALK-02 one section per screen, with the video's data always visible and not the thesis, and the quality at the end` | Each screen has only one section and its link to the second; the last one has the quality |
+| TALK-02 | `TALK-02 a long title does not push the section nor the buttons off a small screen` | With a very long header on a small phone there is still room to read and to go on |
 | TALK-03 | `TALK-03 it continues at the first section not read, also on another device` | Anterior only looks back; another browser opens at the next section |
 | TALK-04, TALK-05 | `TALK-04 TALK-05 a section is kept to watch later, watched and taken out of Para ver` | Ver después without leaving the talk, undo, the link to YouTube, watched and unmarked, Quitar |
 | TALK-06 | `TALK-06 a talk can be finished without reading the rest, and its kept sections stay` | It leaves the list, is among the finished ones and its section is still in Para ver |
