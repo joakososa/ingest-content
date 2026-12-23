@@ -29,8 +29,8 @@ are processed and that the summaries are useful before building the cloud app.
 | 6e | PWA: Noticias, Charlas one section at a time, Para ver (`TALK`, `NEWS`, `PWA`) | Done (2026-12-22, #26) |  |
 | 6e2 | The notes example goes: its API, table, spec and contracts | In review | — |
 | 6f | Engine: script that sends the results (`engine/send.py`, `SYNC`) | Done (2026-12-22, #25) |  |
-| 6g | Cloudflare setup: database, Worker, address, Access application with Managed OAuth, secrets | In progress: database and Access first | Connecting the deploy waits for 6e2 merged (so the notes table is never created); steps only Joaquin can do |
-| 6h | First upload from Joaquin's PC: check the real login (docs/tests/sync.md), then add the sending step at the end of `/procesar` (SYNC-01) | Not started | 6f, 6g; Joaquin's PC |
+| 6g | Cloudflare setup: database, Worker, address, Access application with Managed OAuth, secrets | Done (2026-12-22, #27; deployed the same day) |  |
+| 6h | First upload from Joaquin's PC: check the real login (docs/tests/sync.md), then add the sending step at the end of `/procesar` (SYNC-01) | Not started | 6f and 6g (done); Joaquin's PC |
 | 7a | Second delivery (capture): spec `CAP` and ADR-0023 (how a shared video gets in) | Done (2026-12-22, #28) |  |
 | 7b | API and database: shared videos that wait, fail, or are removed (`CAP`, `LOG`) | In review | 6e2 (same API files and contracts) |
 | 7c | Engine: `/procesar` takes the videos waiting in the app and reports the ones that fail (CAP-06) | Not started | 7b (its contract) |
